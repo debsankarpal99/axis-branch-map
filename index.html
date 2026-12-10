@@ -34,6 +34,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .km small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #map{height:100%}
+.leaflet-control-scale-line{font:600 13px/1.4 system-ui,sans-serif;border:2px solid #333;border-top:0;background:rgba(255,255,255,.9);padding:1px 6px}
+.zoomlvl{font:600 12px/1 system-ui,sans-serif;background:rgba(255,255,255,.9);border-radius:6px;padding:5px 8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}
 .leaflet-popup-content b{color:var(--brand)}
 .toggle{display:none}
@@ -185,6 +187,13 @@ const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Mat
 
 const map=L.map('map',{zoomControl:true}).setView([22.58,88.38],11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+// Scale bar (km/m) that updates with zoom, plus current zoom level.
+L.control.scale({metric:true,imperial:false,maxWidth:160,position:'bottomleft'}).addTo(map);
+const zoomBox=L.control({position:'bottomleft'});
+zoomBox.onAdd=()=>{const d=L.DomUtil.create('div','zoomlvl');return d};
+zoomBox.addTo(map);
+const showZoom=()=>{const z=map.getZoom();const el=document.querySelector('.zoomlvl');if(el)el.textContent='Zoom '+z+(z>=15?' · street':z>=13?' · neighbourhood':z>=11?' · city':' · region')};
+map.on('zoomend',showZoom);showZoom();
 
 let me=null, meMarker=null, meCircle=null, routeLine=null;
 const markers=new Map();
