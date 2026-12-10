@@ -64,6 +64,9 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #msg:empty{display:none}
 #msg{font-size:13px;color:var(--ink);background:#eef4fe;border-radius:8px;padding:8px 10px}
 #msg button{margin-left:6px}
+.fpanel{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#faf8f9}
+.fpanel[hidden]{display:none}
+#count{font-size:12px}
 .grip{display:none}
 @media(max-width:760px){
   /* Phone: map fills the screen; the list is a sheet that slides over it (transform only, so it stays smooth). */
@@ -75,7 +78,11 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
   header{display:none}
   .grip{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;padding:6px 14px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;touch-action:none;border-radius:14px 14px 0 0;flex:none}
   .grip .bar{width:44px;height:5px;border-radius:3px;background:#c8c3c6}
-  .ctl{padding-top:4px;flex:none}
+  .ctl{padding:2px 12px 8px;gap:6px;flex:none}
+  .ctl button,.ctl input,.ctl select{min-height:40px;font-size:15px;padding:4px 10px}
+  .ctl .small{min-height:32px;font-size:13px}
+  .grip{min-height:26px;padding:6px 14px 0}
+  #gripTxt:empty{display:none}
 }
 </style>
 </head>
@@ -96,18 +103,18 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
     </div>
     <div id="msg"></div>
     <div class="row">
-      <input type="search" id="q" placeholder="Search">
-      <select id="cluster" aria-label="Cluster"><option value="">All clusters</option></select>
+      <input type="search" id="q" placeholder="Search branch, SOL, note">
+      <button id="fbtn" class="sec" aria-expanded="false" aria-controls="fpanel" style="flex:none">⚙ Filters</button>
     </div>
-    <div class="chips" id="chips" aria-label="Cluster colours"></div>
-    <div class="row">
-      <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
-      <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
+    <div id="fpanel" class="fpanel" hidden>
+      <div class="chips" id="chips" aria-label="Clusters"></div>
+      <div class="row">
+        <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
+        <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
+        <button id="export" class="sec small">⬇ Visits CSV</button>
+      </div>
     </div>
-    <div class="row">
-      <span id="count" class="sub"></span>
-      <button id="export" class="sec small" style="margin-left:auto">⬇ Visits CSV</button>
-    </div>
+    <div id="count" class="sub"></div>
   </div>
   <ul id="list"></ul>
 </aside>
@@ -340,23 +347,26 @@ let nt;mc.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]')
   R(sol).note=t.value;save();clearTimeout(nt);nt=setTimeout(render,500)});
 
 // ---------- filters, cluster chips, list ----------
-$('cluster').innerHTML+=clusters.map(c=>`<option>${esc(c)}</option>`).join('');
-function chips(){const cur=$('cluster').value;
-  $('chips').innerHTML=clusters.map(c=>`<button class="chip${c===cur?' on':''}" data-c="${esc(c)}"><span class="dot" style="background:${colOf.get(c)}"></span>${esc(c)} (${B.filter(b=>b.cluster===c).length})</button>`).join('')}
-$('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;$('cluster').value=$('cluster').value===c.dataset.c?'':c.dataset.c;applyFilter()});
+let curCluster='';
+function chips(){const cur=curCluster;
+  $('chips').innerHTML=`<button class="chip${cur?'':' on'}" data-c="">All (${B.length})</button>`+clusters.map(c=>`<button class="chip${c===cur?' on':''}" data-c="${esc(c)}"><span class="dot" style="background:${colOf.get(c)}"></span>${esc(c)} (${B.filter(b=>b.cluster===c).length})</button>`).join('')}
+$('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;curCluster=curCluster===c.dataset.c?'':c.dataset.c;applyFilter()});
+$('fbtn').addEventListener('click',()=>{const p=$('fpanel');p.hidden=!p.hidden;$('fbtn').setAttribute('aria-expanded',String(!p.hidden));if(isPhone()&&!p.hidden&&sheet==='min')setSheet('mid')});
+function fbtnText(){const n=(curCluster?1:0)+(settings.show!=='all'?1:0);$('fbtn').textContent='⚙ Filters'+(n?' · '+n:'')}
 function filtered(){
-  const t=$('q').value.trim().toLowerCase(), c=$('cluster').value, sh=settings.show;
+  const t=$('q').value.trim().toLowerCase(), c=curCluster, sh=settings.show;
   return B.filter(b=>{if(c&&b.cluster!==c)return false;const s=status(b.sol);
     if(sh==='due'&&s==='recent')return false;if(sh==='recent'&&s!=='recent')return false;
     if(!t)return true;const r=data[b.sol]||{log:[]};
     return (b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+(r.note||'')+' '+r.log.map(v=>v.n).join(' ')).toLowerCase().includes(t)});
 }
-function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});chips();render()}
+function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});chips();fbtnText();render()}
 function render(){
   let rows=filtered().map(b=>({b,d:drive.get(b.sol),k:me?hav(me[0],me[1],b.lat,b.lng):null}));
   if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
   const visited=B.filter(b=>nVisits(b.sol)).length, due=B.filter(b=>isDue(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
-  $('count').textContent=`${rows.length} shown · ${due} due · ${visited}/${B.length} branches visited · ${total} visits`+(me&&driveFailed?' · road times unavailable':'');
+  const dueShown=rows.filter(r=>isDue(r.b.sol)).length;
+  $('count').textContent=`${rows.length} shown (${dueShown} due) · ${visited} branches visited · ${total} visits total`+(me&&driveFailed?' · road times unavailable':'');
   gripText();
   $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{log:[]},s=status(b.sol);
     const last=r.log.filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
@@ -378,7 +388,7 @@ $('list').addEventListener('click',e=>{
   const li=e.target.closest('li'); if(!li)return;
   const b=bySol.get(+li.dataset.sol); if(isPhone())setSheet('min'); showAt([b.lat,b.lng],16); markers.get(b.sol).openPopup();
 });
-$('q').addEventListener('input',applyFilter);$('cluster').addEventListener('input',applyFilter);
+$('q').addEventListener('input',applyFilter);
 $('show').addEventListener('input',()=>{settings.show=$('show').value;saveSet();applyFilter()});
 $('gap').addEventListener('input',()=>{settings.gap=+$('gap').value;saveSet();restyle();applyFilter()});
 
@@ -459,7 +469,7 @@ const vis=s=>s==='min'?minVis():s==='mid'?Math.round(innerHeight*.5):H();
 const coverPx=()=>isPhone()?H()-ty:0; // how much of the map the sheet covers
 function place(t){ty=Math.max(0,Math.min(t,H()-minVis()));sheetEl.style.transform=`translateY(${ty}px)`}
 function gripText(){const due=filtered().filter(b=>isDue(b.sol)).length;
-  $('gripTxt').textContent=sheet==='min'?`▲ Show list (${filtered().length} branches · ${due} due)`:sheet==='mid'?'▲ Drag up for more · ▼ down for map':'▼ Shrink list'}
+  $('gripTxt').textContent=sheet==='min'?`▲ Show list (${filtered().length} branches · ${due} due)`:''}
 function setSheet(s){sheet=s;if(!isPhone()){sheetEl.style.transform='';$('list').style.paddingBottom='';return}
   place(H()-vis(s));$('list').style.paddingBottom=ty+'px';gripText()}
 // centre a point in the part of the map that is not covered by the sheet
@@ -475,7 +485,7 @@ function endDrag(e){if(y0==null)return;const dy=e.clientY-y0;y0=null;sheetEl.cla
 grip.addEventListener('pointerup',endDrag);grip.addEventListener('pointercancel',endDrag);
 addEventListener('resize',()=>{map.invalidateSize();setSheet(sheet)});
 
-chips();
+chips();fbtnText();
 render();
 setSheet('mid');
 }
