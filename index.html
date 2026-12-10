@@ -9,20 +9,20 @@
 :root{--bg:#fff;--ink:#1b1b1f;--muted:#666;--line:#e4e1e3;--brand:#861f41;--me:#1a73e8;--done:#9aa0a6}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
-body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:380px 1fr;grid-template-rows:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:400px 1fr;grid-template-rows:100%}
 aside{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
 header{padding:14px 14px 10px;background:var(--brand);color:#fff}
 header h1{font-size:18px;margin:0 0 4px}
 header p{margin:0;font-size:13px;opacity:.85}
 .ctl{padding:10px 14px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-input,select,button{font:inherit;font-size:16px;min-height:40px;border:1px solid #ccc;border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink)}
+input,select,button,textarea{font:inherit;font-size:16px;min-height:40px;border:1px solid #ccc;border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink)}
 input[type=search]{flex:1}
 select{flex:1}
 button{cursor:pointer;background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
 button.sec{background:#fff;color:var(--brand)}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
-#status{font-size:13px;color:var(--muted)}
+button.small{min-height:32px;padding:2px 10px;font-size:13px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
 #list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
 #list li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
 #list li:hover{background:#faf5f7}
@@ -30,29 +30,38 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #list input[type=checkbox]{width:22px;height:22px;min-height:0;margin:2px 0 0}
 .nm{font-weight:600}
 .sub{font-size:13px;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.vis{font-size:13px;color:#1e7a3c;font-weight:600}
+.note{font-size:13px;color:var(--ink);background:#fff8e1;border-radius:6px;padding:3px 7px;margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
 .km{font-weight:700;white-space:nowrap;text-align:right}
 .km small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #map{height:100%}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
+.chip{flex:none;display:flex;align-items:center;min-height:32px;padding:3px 10px;border:1px solid #ccc;border-radius:16px;background:#fff;color:var(--ink);font-size:13px;font-weight:500}
+.chip.on{border-color:var(--ink);background:#f3eef0;font-weight:700}
 .leaflet-control-scale-line{font:600 13px/1.4 system-ui,sans-serif;border:2px solid #333;border-top:0;background:rgba(255,255,255,.9);padding:1px 6px}
 .zoomlvl{font:600 12px/1 system-ui,sans-serif;background:rgba(255,255,255,.9);border-radius:6px;padding:5px 8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}
+.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif;min-width:230px}
 .leaflet-popup-content b{color:var(--brand)}
-.leaflet-popup-content label{display:flex;align-items:center;gap:8px;margin-top:6px;font-weight:600}
-.leaflet-popup-content input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+.pv{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:grid;gap:6px}
+.pv label{display:flex;align-items:center;gap:8px;font-weight:600}
+.pv input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
+.pv input[type=date]{min-height:34px;padding:3px 6px;font-size:14px}
+.pv textarea{min-height:56px;font-size:14px;resize:vertical;width:100%}
 .lbl{font:600 12px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .lbl::before{display:none}
 .stop span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a73e8;color:#fff;font:700 13px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #msg:empty{display:none}
 #msg{font-size:13px;color:var(--ink);background:#eef4fe;border-radius:8px;padding:8px 10px}
-#msg button{min-height:32px;padding:2px 10px;font-size:13px;margin-left:6px}
+#msg button{margin-left:6px}
 .grip{display:none}
 @media(max-width:760px){
   html,body{height:100dvh}
   body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 50dvh}
   body.s-min{grid-template-rows:minmax(0,1fr) auto}
   body.s-max{grid-template-rows:minmax(0,1fr) 85dvh}
-  body.s-min .row2,body.s-min .row3,body.s-min #list{display:none}
+  body.s-min .row2,body.s-min .row3,body.s-min .chips,body.s-min #list{display:none}
   aside{order:2;border-right:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -3px 12px rgba(0,0,0,.15);z-index:1000;background:var(--bg)}
   header{display:none}
   .grip{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;padding:6px 14px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;touch-action:none;border-radius:14px 14px 0 0}
@@ -78,12 +87,14 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
     </div>
     <div id="msg"></div>
     <div class="row row2">
-      <input type="search" id="q" placeholder="Search branch / SOL">
+      <input type="search" id="q" placeholder="Search">
       <select id="cluster" aria-label="Cluster"><option value="">All clusters</option></select>
     </div>
+    <div class="chips" id="chips" aria-label="Cluster colours"></div>
     <div class="row row3">
       <label class="sub"><input type="checkbox" id="hideDone" style="width:18px;height:18px;min-height:0;vertical-align:middle"> Hide visited</label>
       <span id="count" class="sub"></span>
+      <button id="export" class="sec small" style="margin-left:auto">⬇ Visits CSV</button>
     </div>
   </div>
   <ul id="list"></ul>
@@ -93,7 +104,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-// [sol, name, cluster, (unused), lat, lng, official address, verified]
+// [sol, name, cluster, FY27 disbursement budget (null = not shown), lat, lng, official address, verified]
 // Coordinates and addresses: Axis Bank official branch locator (branch.axis.bank.in), matched by IFSC = UTIB0 + SOL.
 // verified=0: the official pin is wrong, so the pin is placed from the official street address.
 const RAW = [
@@ -190,10 +201,22 @@ const RAW = [
 [1077,"Domjur","Andul",null,22.634966,88.220543,"J.M.Shopping Mall, Opp. Domjur Bus Stand Domjur, Howrah, West Bengal, 711405",1],
 [5562,"Bankrahaat","Kolkata South",null,22.391885,88.221968,"Ground Floor, Khatian No. 1254, Sanjua Bibirhat More, Near Khsola Electronics, Bakrahat, Bishnupur, South 24 Parganas, Baruipur, West Bengal, 743377",1]
 ];
-const B = RAW.map(([sol,name,cluster,_,lat,lng,addr,ok])=>({sol,name,cluster,lat,lng,addr,ok}));
-const KEY='branchVisited.v1';
-let visited; try{visited=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){visited=new Set()}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...visited]))}catch(e){}};
+const B = RAW.map(([sol,name,cluster,budget,lat,lng,addr,ok])=>({sol,name,cluster,budget,lat,lng,addr,ok}));
+const bySol=new Map(B.map(b=>[b.sol,b]));
+const $=id=>document.getElementById(id);
+
+// ---------- visits: {sol: {v: visited?, d: 'YYYY-MM-DD', n: note}} kept in this browser ----------
+const KEY='branchVisits.v2';
+let visits={};
+try{visits=JSON.parse(localStorage.getItem(KEY)||'{}')||{};
+  const old=JSON.parse(localStorage.getItem('branchVisited.v1')||'null'); // earlier version stored only ticks
+  if(Array.isArray(old)){old.forEach(s=>{visits[s]=visits[s]||{v:true,d:'',n:''}});localStorage.removeItem('branchVisited.v1')}
+}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(visits))}catch(e){}};
+const isV=sol=>!!(visits[sol]&&visits[sol].v);
+const rec=sol=>visits[sol]||(visits[sol]={v:false,d:'',n:''});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=s=>encodeURIComponent(s);
@@ -201,77 +224,126 @@ const dest=b=>'Axis Bank '+b.name+(/kolkata|howrah/i.test(b.name)||b.name==='Por
 const spot=b=>b.ok?b.lat+','+b.lng:q(dest(b));
 const navUrl=b=>'https://www.google.com/maps/dir/?api=1&destination='+spot(b)+'&travelmode=driving';
 const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const fmtT=s=>s<3600?Math.max(1,Math.round(s/60))+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
 
+// ---------- cluster colours ----------
+const clusters=[...new Set(B.map(b=>b.cluster))].sort();
+// 19 clearly different colours (no grey: grey means visited). All strategic branches share black.
+const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#00a8c6','#f032e6','#9a6324','#800000','#469990','#000075','#8db600','#808000','#ffbf00','#ff6f91','#6a5acd','#2f4f4f','#b8860b','#00c08b'];
+const colOf=new Map();let ci=0;
+clusters.forEach(c=>colOf.set(c,/^Strategic/i.test(c)?'#111111':PAL[ci++%PAL.length]));
+
+// ---------- map ----------
 const map=L.map('map',{zoomControl:true}).setView([22.58,88.38],11);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
-// Scale bar (km/m) that updates with zoom, plus current zoom level.
 L.control.scale({metric:true,imperial:false,maxWidth:160,position:'bottomleft'}).addTo(map);
 const zoomBox=L.control({position:'bottomleft'});
-zoomBox.onAdd=()=>{const d=L.DomUtil.create('div','zoomlvl');return d};
+zoomBox.onAdd=()=>L.DomUtil.create('div','zoomlvl');
 zoomBox.addTo(map);
 const showZoom=()=>{const z=map.getZoom();const el=document.querySelector('.zoomlvl');if(el)el.textContent='Zoom '+z+(z>=15?' · street':z>=13?' · neighbourhood':z>=11?' · city':' · region')};
 map.on('zoomend',showZoom);showZoom();
-// Show branch names next to pins when zoomed in.
-let labelsOn=false;
-function labels(){const on=map.getZoom()>=14;if(on===labelsOn)return;labelsOn=on;
-  markers.forEach((m,sol)=>{const b=B.find(x=>x.sol===sol);m.unbindTooltip();
-    m.bindTooltip(b.name,on?{permanent:true,direction:'right',offset:[8,0],className:'lbl'}:{direction:'top',offset:[0,-6]})})}
-map.on('zoomend',labels);
 
-let me=null, meMarker=null, meCircle=null, routeLine=null, watchId=null;
+let me=null, meMarker=null, meCircle=null, watchId=null;
 const routeLayer=L.layerGroup().addTo(map);
 const markers=new Map();
-function style(b){const d=visited.has(b.sol);return{radius:8,color:'#fff',weight:2,fillColor:d?'#9aa0a6':'#861f41',fillOpacity:.95}}
+function style(b){const d=isV(b.sol),c=colOf.get(b.cluster);return{radius:8,color:d?c:'#fff',weight:d?3:2,fillColor:d?'#c4c7cb':c,fillOpacity:.95}}
+
+// ---------- driving distance/time from OSRM (public routing server, OpenStreetMap roads, no live traffic) ----------
+const OSRM='https://router.project-osrm.org';
+let drive=new Map(), driveAt=null, driveBusy=false, driveFailed=false;
+const MAXS=6*3600; // longer than this (e.g. Port Blair by sea) counts as not drivable
+async function fetchDrive(force){
+  if(!me||driveBusy)return;
+  if(!force&&driveAt&&hav(driveAt[0],driveAt[1],me[0],me[1])<0.3)return; // refresh after moving 300 m
+  driveBusy=true;
+  try{
+    const coords=[[me[1],me[0]],...B.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+    const r=await fetch(OSRM+'/table/v1/driving/'+coords+'?sources=0&annotations=duration,distance');
+    const j=await r.json(); if(j.code!=='Ok')throw new Error(j.message||j.code);
+    drive=new Map(); B.forEach((b,i)=>{const s=j.durations[0][i+1],m=j.distances[0][i+1];if(s!=null&&s<MAXS)drive.set(b.sol,{s,m})});
+    driveAt=me.slice(); driveFailed=false; render();
+  }catch(e){driveFailed=true;render()}
+  driveBusy=false;
+}
+const distOf=b=>{const d=drive.get(b.sol);if(d)return d.s;return me?hav(me[0],me[1],b.lat,b.lng)/25*3600:0}; // fallback: 25 km/h
+
 function popup(b){
-  const dist=me?`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`:'';
-  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')} · ${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+(b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
-    dist+
+  const r=visits[b.sol]||{}, d=drive.get(b.sol);
+  const dist=!me?'':d?`<br><b style="color:#1b1b1f">${fmtT(d.s)}</b> · ${(d.m/1000).toFixed(1)} km by road <span style="color:#777">(no traffic)</span>`
+    :`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`;
+  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf.get(b.cluster)}"></span>${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+
+    (b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
+    (b.budget!=null?`<br>FY27 disb. budget: ${b.budget.toFixed(2)}`:'')+dist+
     `<br><a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate in Google Maps →</a>`+
-    `<br><label><input type="checkbox" data-pv="${b.sol}" ${visited.has(b.sol)?'checked':''}> Visited</label>`;
+    `<div class="pv" data-sol="${b.sol}"><label><input type="checkbox" data-k="v" ${r.v?'checked':''}> Visited on <input type="date" data-k="d" value="${esc(r.d||'')}"></label>`+
+    `<textarea data-k="n" placeholder="Notes (who you met, follow-ups…)">${esc(r.n||'')}</textarea></div>`;
 }
 B.forEach(b=>{
   const m=L.circleMarker([b.lat,b.lng],style(b)).addTo(map);
-  m.bindTooltip(b.name,{direction:'top',offset:[0,-6]});
-  m.bindPopup(()=>popup(b));
+  m.bindPopup(()=>popup(b),{maxWidth:300});
   markers.set(b.sol,m);
 });
-labels();
-map.on('popupopen',e=>{const cb=e.popup.getElement().querySelector('[data-pv]');if(cb)cb.addEventListener('change',()=>toggle(+cb.dataset.pv,cb.checked))});
+// Branch names beside pins when zoomed in.
+let labelsOn=null;
+function labels(){const on=map.getZoom()>=14;if(on===labelsOn)return;labelsOn=on;
+  markers.forEach((m,sol)=>{m.unbindTooltip();
+    m.bindTooltip(bySol.get(sol).name,on?{permanent:true,direction:'right',offset:[8,0],className:'lbl'}:{direction:'top',offset:[0,-6]})})}
+map.on('zoomend',labels);labels();
 
-const clusters=[...new Set(B.map(b=>b.cluster))].sort();
-document.getElementById('cluster').innerHTML+=clusters.map(c=>`<option>${esc(c)}</option>`).join('');
+map.on('popupopen',e=>{
+  const box=e.popup.getElement().querySelector('.pv');if(!box)return;
+  const sol=+box.dataset.sol, cb=box.querySelector('[data-k=v]'), dt=box.querySelector('[data-k=d]'), nt=box.querySelector('[data-k=n]');
+  cb.addEventListener('change',()=>{setVisited(sol,cb.checked);dt.value=rec(sol).d});
+  dt.addEventListener('change',()=>{const r=rec(sol);r.d=dt.value;if(dt.value&&!r.v){r.v=true;cb.checked=true;markers.get(sol).setStyle(style(bySol.get(sol)))}save();render()});
+  let t;nt.addEventListener('input',()=>{rec(sol).n=nt.value;save();clearTimeout(t);t=setTimeout(render,400)});
+});
+function setVisited(sol,on){const r=rec(sol);r.v=on;if(on&&!r.d)r.d=today();if(!on)r.d='';save();markers.get(sol).setStyle(style(bySol.get(sol)));render()}
 
-function toggle(sol,on){on?visited.add(sol):visited.delete(sol);save();markers.get(sol).setStyle(style(B.find(b=>b.sol===sol)));render()}
-
+// ---------- filters, cluster chips, list ----------
+$('cluster').innerHTML+=clusters.map(c=>`<option>${esc(c)}</option>`).join('');
+function chips(){const cur=$('cluster').value;
+  $('chips').innerHTML=clusters.map(c=>`<button class="chip${c===cur?' on':''}" data-c="${esc(c)}"><span class="dot" style="background:${colOf.get(c)}"></span>${esc(c)} (${B.filter(b=>b.cluster===c).length})</button>`).join('')}
+$('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;$('cluster').value=$('cluster').value===c.dataset.c?'':c.dataset.c;applyFilter()});
 function filtered(){
-  const t=document.getElementById('q').value.trim().toLowerCase();
-  const c=document.getElementById('cluster').value;
-  const hide=document.getElementById('hideDone').checked;
-  return B.filter(b=>(!c||b.cluster===c)&&(!hide||!visited.has(b.sol))&&(!t||(b.name+' '+b.sol+' '+b.cluster+' '+b.addr).toLowerCase().includes(t)));
+  const t=$('q').value.trim().toLowerCase(), c=$('cluster').value, hide=$('hideDone').checked;
+  return B.filter(b=>(!c||b.cluster===c)&&(!hide||!isV(b.sol))&&(!t||(b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+((visits[b.sol]||{}).n||'')).toLowerCase().includes(t)));
 }
+function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});chips();render()}
 function render(){
-  let rows=filtered().map(b=>({b,d:me?hav(me[0],me[1],b.lat,b.lng):null}));
-  if(me)rows.sort((x,y)=>x.d-y.d);
-  const done=B.filter(b=>visited.has(b.sol)).length;
-  document.getElementById('count').textContent=`${rows.length} shown · ${done}/${B.length} visited`;
-  document.getElementById('gripTxt').textContent=sheet==='min'?`▲ Show list (${rows.length} branches · ${done} visited)`:'▼ Shrink list';
-  document.getElementById('list').innerHTML=rows.map(({b,d})=>`
-    <li data-sol="${b.sol}" class="${visited.has(b.sol)?'done':''}">
-      <input type="checkbox" data-cb="${b.sol}" ${visited.has(b.sol)?'checked':''} aria-label="Visited ${esc(b.name)}">
-      <div><div class="nm">${esc(b.name)}</div><div class="sub">SOL ${b.sol} · ${esc(b.cluster)}</div><div class="sub">${esc(b.addr)}</div>
+  let rows=filtered().map(b=>({b,d:drive.get(b.sol),k:me?hav(me[0],me[1],b.lat,b.lng):null}));
+  if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
+  const done=B.filter(b=>isV(b.sol)).length;
+  $('count').textContent=`${rows.length} shown · ${done}/${B.length} visited`+(me&&driveFailed?' · road times unavailable':'');
+  $('gripTxt').textContent=sheet==='min'?`▲ Show list (${rows.length} branches · ${done} visited)`:'▼ Shrink list';
+  $('list').innerHTML=rows.map(({b,d,k})=>{const r=visits[b.sol]||{};
+    const dist=d?`${fmtT(d.s)}<small>${(d.m/1000).toFixed(1)} km by road</small>`:k!=null?`${k.toFixed(1)} km<small>straight line</small>`:'';
+    return `<li data-sol="${b.sol}" class="${r.v?'done':''}">
+      <input type="checkbox" data-cb="${b.sol}" ${r.v?'checked':''} aria-label="Visited ${esc(b.name)}">
+      <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf.get(b.cluster)}"></span>SOL ${b.sol} · ${esc(b.cluster)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
+      ${r.v?`<div class="vis">✓ Visited${r.d?' '+esc(fmtD(r.d)):''}</div>`:''}${r.n?`<div class="note">📝 ${esc(r.n)}</div>`:''}
       <a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
-      <div class="km">${d!=null?d.toFixed(1)+' km':''}${d!=null?'<small>straight line</small>':''}</div>
-    </li>`).join('');
+      <div class="km">${dist}</div>
+    </li>`}).join('');
 }
-document.getElementById('list').addEventListener('click',e=>{
-  const cb=e.target.closest('[data-cb]'); if(cb){toggle(+cb.dataset.cb,cb.checked);return}
+$('list').addEventListener('click',e=>{
+  const cb=e.target.closest('[data-cb]'); if(cb){setVisited(+cb.dataset.cb,cb.checked);return}
   if(e.target.closest('a'))return;
   const li=e.target.closest('li'); if(!li)return;
-  const b=B.find(x=>x.sol===+li.dataset.sol); if(isPhone())setSheet('min'); setTimeout(()=>{map.setView([b.lat,b.lng],16); markers.get(b.sol).openPopup()},250);
+  const b=bySol.get(+li.dataset.sol); if(isPhone())setSheet('min'); setTimeout(()=>{map.setView([b.lat,b.lng],16); markers.get(b.sol).openPopup()},250);
 });
-['q','cluster','hideDone'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+['q','cluster','hideDone'].forEach(id=>$(id).addEventListener('input',applyFilter));
 
-const st=document.getElementById('msg');
+// Visits CSV download (one row per branch).
+$('export').addEventListener('click',()=>{
+  const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+  const lines=[['SOL','Branch','Cluster','Visited','Visit date','Notes'].map(c).join(',')]
+    .concat(B.map(b=>{const r=visits[b.sol]||{};return[b.sol,b.name,b.cluster,r.v?'Yes':'No',r.d||'',r.n||''].map(c).join(',')}));
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));
+  a.download='branch-visits-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+});
+
+// ---------- location ----------
+const st=$('msg');
 function setMe(pos){
   me=[pos.coords.latitude,pos.coords.longitude];
   if(!meMarker){
@@ -279,49 +351,64 @@ function setMe(pos){
     meCircle=L.circle(me,{radius:pos.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.08}).addTo(map);
     map.setView(me,13);
   }else{meMarker.setLatLng(me);meCircle.setLatLng(me).setRadius(pos.coords.accuracy)}
-  render();
+  render(); fetchDrive();
 }
-document.getElementById('locate').addEventListener('click',()=>{
-  if(!navigator.geolocation){alert('Location is not available in this browser.');return}
+$('locate').addEventListener('click',()=>{
+  if(!navigator.geolocation){st.textContent='Location is not available in this browser.';return}
   if(me){map.setView(me,Math.max(map.getZoom(),14));return}
   if(watchId!=null)return;
   st.textContent='Finding your location…';
-  watchId=navigator.geolocation.watchPosition(p=>{if(!me)st.textContent='';setMe(p);document.getElementById('locate').textContent='📍 Center on me'},err=>{if(me)return;navigator.geolocation.clearWatch(watchId);watchId=null;st.textContent='Location blocked: '+err.message+'. Allow location for this page and try again.'},{enableHighAccuracy:true,maximumAge:30000});
+  watchId=navigator.geolocation.watchPosition(p=>{if(!me)st.textContent='';setMe(p);$('locate').textContent='📍 Center on me'},
+    err=>{if(me)return;navigator.geolocation.clearWatch(watchId);watchId=null;st.textContent='Location blocked: '+err.message+'. Allow location for this page and try again.'},
+    {enableHighAccuracy:true,maximumAge:30000});
 });
 
-// Greedy nearest-neighbour route through the N closest unvisited branches in the current filter.
-document.getElementById('plan').addEventListener('click',()=>{
+// ---------- route planning ----------
+// Take the closest unvisited branches (by drive time), order them greedily by real drive time between
+// each pair, then draw the road path and total time. Falls back to straight lines if routing fails.
+$('plan').addEventListener('click',async()=>{
   if(!me){st.textContent='Tap "Use my location" first.';return}
-  const n=+document.getElementById('n').value;
-  let pool=filtered().filter(b=>!visited.has(b.sol)), cur=me, stops=[];
-  while(stops.length<n&&pool.length){
-    pool.sort((x,y)=>hav(cur[0],cur[1],x.lat,x.lng)-hav(cur[0],cur[1],y.lat,y.lng));
-    const nx=pool.shift(); stops.push(nx); cur=[nx.lat,nx.lng];
-  }
-  if(!stops.length){st.textContent='No unvisited branches in this filter.';return}
+  const n=+$('n').value;
+  const cands=filtered().filter(b=>!isV(b.sol)&&(drive.has(b.sol)||driveFailed||!drive.size)).sort((x,y)=>distOf(x)-distOf(y)).slice(0,Math.min(n+6,15));
+  if(!cands.length){st.textContent='No unvisited branches in this filter.';return}
+  st.textContent='Planning route…';
+  let M=null;
+  try{const pts=[[me[1],me[0]],...cands.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+    const j=await (await fetch(OSRM+'/table/v1/driving/'+pts+'?annotations=duration')).json(); if(j.code==='Ok')M=j.durations}catch(e){}
+  const cost=(i,k)=>M&&M[i][k]!=null?M[i][k]:hav(...(i?[cands[i-1].lat,cands[i-1].lng]:me),...(k?[cands[k-1].lat,cands[k-1].lng]:me));
+  let cur=0,left=cands.map((_,i)=>i+1),order=[];
+  while(order.length<n&&left.length){left.sort((a,b)=>cost(cur,a)-cost(cur,b));cur=left.shift();order.push(cur)}
+  const stops=order.map(i=>cands[i-1]);
   routeLayer.clearLayers();
-  routeLine=L.polyline([me,...stops.map(s=>[s.lat,s.lng])],{color:'#1a73e8',weight:4,dashArray:'6 8'}).addTo(routeLayer);
+  let line=[me,...stops.map(s=>[s.lat,s.lng])], summary='';
+  try{const pts=[[me[1],me[0]],...stops.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+    const j=await (await fetch(OSRM+'/route/v1/driving/'+pts+'?overview=full&geometries=geojson')).json();
+    if(j.code==='Ok'){const r=j.routes[0];line=r.geometry.coordinates.map(([x,y])=>[y,x]);
+      summary=` <b>Total ≈ ${fmtT(r.duration)} driving, ${(r.distance/1000).toFixed(1)} km</b> (no traffic).`}}catch(e){}
+  L.polyline(line,{color:'#1a73e8',weight:5,opacity:.8,dashArray:summary?null:'6 8'}).addTo(routeLayer);
   stops.forEach((s,i)=>L.marker([s.lat,s.lng],{icon:L.divIcon({className:'stop',html:'<span>'+(i+1)+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1000}).on('click',()=>markers.get(s.sol).openPopup()).addTo(routeLayer));
+  map.fitBounds(L.polyline(line).getBounds(),{padding:[30,30]});
   if(isPhone())setSheet('min');
-  map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
   const last=stops[stops.length-1], mid=stops.slice(0,-1);
   const url='https://www.google.com/maps/dir/?api=1&origin='+me.join(',')+'&destination='+spot(last)+
     (mid.length?'&waypoints='+mid.map(spot).join('%7C'):'')+'&travelmode=driving';
-  st.innerHTML='Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a><button class="sec" id="clr">Clear</button>`;
-  document.getElementById('clr').onclick=()=>{routeLayer.clearLayers();st.innerHTML=''};
+  st.innerHTML='Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+'.'+summary+
+    ` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a><button class="sec small" id="clr">Clear</button>`;
+  $('clr').onclick=()=>{routeLayer.clearLayers();st.innerHTML=''};
 });
 
-// Bottom sheet on phones: tap the handle to cycle sizes, or drag it up/down.
+// ---------- bottom sheet on phones: tap the handle to cycle sizes, or drag it up/down ----------
 let sheet='mid';
 function isPhone(){return matchMedia('(max-width:760px)').matches}
 function setSheet(s){sheet=s;document.body.classList.remove('s-min','s-mid','s-max');document.body.classList.add('s-'+s);render();setTimeout(()=>map.invalidateSize(),60)}
-const grip=document.getElementById('grip');let y0=null,moved=false;
-const order=['min','mid','max'];
-grip.addEventListener('pointerdown',e=>{y0=e.clientY;moved=false;grip.setPointerCapture(e.pointerId)});
-grip.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;const i=order.indexOf(sheet);
-  if(dy<-25)setSheet(order[Math.min(2,i+1)]);else if(dy>25)setSheet(order[Math.max(0,i-1)]);else setSheet(sheet==='min'?'mid':sheet==='mid'?'max':'min')});
+const grip=$('grip');let y0=null;
+const order3=['min','mid','max'];
+grip.addEventListener('pointerdown',e=>{y0=e.clientY;grip.setPointerCapture(e.pointerId)});
+grip.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;const i=order3.indexOf(sheet);
+  if(dy<-25)setSheet(order3[Math.min(2,i+1)]);else if(dy>25)setSheet(order3[Math.max(0,i-1)]);else setSheet(sheet==='min'?'mid':sheet==='mid'?'max':'min')});
 window.addEventListener('resize',()=>map.invalidateSize());
 
+chips();
 setSheet('mid');
 }
 </script>
