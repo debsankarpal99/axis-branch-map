@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Branch visit planner</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#fff;--ink:#1b1b1f;--muted:#666;--line:#e4e1e3;--brand:#861f41;--me:#1a73e8;--done:#9aa0a6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:380px 1fr;grid-template-rows:100%}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+header{padding:14px 14px 10px;background:var(--brand);color:#fff}
+header h1{font-size:18px;margin:0 0 4px}
+header p{margin:0;font-size:13px;opacity:.85}
+.ctl{padding:10px 14px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,button{font:inherit;font-size:16px;min-height:40px;border:1px solid #ccc;border-radius:8px;padding:6px 10px;background:#fff;color:var(--ink)}
+input[type=search]{flex:1}
+select{flex:1}
+button{cursor:pointer;background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
+button.sec{background:#fff;color:var(--brand)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
+#status{font-size:13px;color:var(--muted)}
+#list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
+#list li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
+#list li:hover{background:#faf5f7}
+#list li.done .nm{text-decoration:line-through;color:var(--done)}
+#list input[type=checkbox]{width:22px;height:22px;min-height:0;margin:2px 0 0}
+.nm{font-weight:600}
+.sub{font-size:13px;color:var(--muted)}
+.km{font-weight:700;white-space:nowrap;text-align:right}
+.km small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+a.nav{color:var(--brand);font-weight:600;font-size:13px}
+#map{height:100%}
+.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif}
+.leaflet-popup-content b{color:var(--brand)}
+.toggle{display:none}
+@media(max-width:760px){
+  body{grid-template-columns:1fr;grid-template-rows:55% 45%}
+  aside{order:2;border-right:0;border-top:1px solid var(--line)}
+  header{display:none}
+}
+</style>
+</head>
+<body>
+<aside>
+  <header>
+    <h1>Axis Bank branch visit planner</h1>
+    <p>Tap a branch to see it on the map.</p>
+  </header>
+  <div class="ctl">
+    <div class="row">
+      <button id="locate">📍 Use my location</button>
+      <button id="plan" class="sec">Plan route</button>
+      <select id="n" aria-label="Stops in route" style="flex:0 0 auto">
+        <option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option>
+      </select>
+    </div>
+    <div class="row">
+      <input type="search" id="q" placeholder="Search branch, SOL or cluster">
+      <select id="cluster" aria-label="Cluster"><option value="">All clusters</option></select>
+    </div>
+    <div class="row">
+      <label class="sub"><input type="checkbox" id="hideDone" style="width:18px;height:18px;min-height:0;vertical-align:middle"> Hide visited</label>
+      <span id="status"></span>
+    </div>
+  </div>
+  <ul id="list"></ul>
+</aside>
+<div id="map"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+{
+// [sol, name, cluster, (unused), lat, lng, official address, verified]
+// Coordinates and addresses: Axis Bank official branch locator (branch.axis.bank.in), matched by IFSC = UTIB0 + SOL.
+// verified=0: the official pin is wrong, so the pin is placed from the official street address.
+const RAW = [
+[11,"Golpark","Strategic Br - Golpark",null,22.517103,88.366304,"Golpark Branch 20 Gariahat Road, Kolkata, West Bengal, 700019",1],
+[191,"Lake Town","Kolkata North West",null,22.6031,88.4044,"P-249, Mansha Bari, Lake Town, South Dum, Block B, Kolkata, West Bengal, 700089",1],
+[669,"Rajarhat","Kolkata North East",null,22.582304,88.455564,"Dongfang Building, Plot No: AH 5, Premises No. MAR-16-III, Biswa Bangla Sarani, Next to IOC Petrol Pump, New Town, North 24 Parganas, Kolkata, West Bengal, 700156",1],
+[45,"Tollygunge","Kolkata South East",null,22.475704,88.358869,"207, N.S.C.Bose Road, Tollygunge, Kolkata, West Bengal, 700040",1],
+[351,"New Alipore","Kolkata South",null,22.513017,88.323067,"60, Bankim Mukherjee Sarani, New Alipore, Kolkata, West Bengal, 700053",1],
+[232,"Garia","Kolkata South East",null,22.4711,88.3778,"Ground Floor of Sreeram Enclave at Mouza – Basihnabghata, Premise No. 5 1, Baishnabghata, Ward No. 110, PS: Patuli, PO: Garia, Kolkata, West Bengal, 700084",1],
+[5,"Kolkata (Main)","Strategic Br - Kolkata Main",null,22.5454,88.3507,"Ground, First & Fourth Floor 10A Shakespeare Sarani, Kolkata, West Bengal, 700071",1],
+[284,"Dum Dum","Dumdum",null,22.6223,88.4091,"7B, Motijheel Avenue, P O Motijheel, Dum, Kolkata, West Bengal, 700074",1],
+[1138,"BBD Bagh, Kolkata","Kolkata West",null,22.568639,88.349049,"Ground and Mezzanine Floor, Centre Point, 21 Hemanta Basu Sarani, Opp. Lalit Great Eastern, Kolkata, West Bengal, 700001",1],
+[3150,"Lake Garden","Kolkata South West",null,22.502729,88.358081,"234 1, Prince Anwar Shah Road, Kolkata, West Bengal, 700045",1],
+[775,"Salt Lake, Sector III","Kolkata North East",null,22.577412,88.411148,"GC-190, GC Block, Sector III, Kolkata, West Bengal, 700106",1],
+[153,"Dalhousie Square","Kolkata West",null,22.571532,88.346691,"Ground Floor, 15, India Exchange Place Road, Kolkata, West Bengal, 700001",1],
+[1229,"Belghoria","Kolkata North",null,22.660354,88.384723,"75 2, Feeder Road, Belghoria, Kolkata, West Bengal, 700056",1],
+[25,"Salt Lake City","Strategic Br - Salt Lake City",null,22.596076,88.408017,"Bd 20, Sector I, Salt Lake City, Kolkata, West Bengal, 700064",1],
+[1311,"Paddapukur","Kolkata South Central",null,22.5321,88.3502,"58-B, Paddapukur Road, Kolkata, West Bengal, 700020",1],
+[2081,"N S Road, Howrah","Howrah",null,22.580022,88.3294,"Ground & First Floor, 333 1 1, Netaji Subhas Road, Kali Babur Bazar, Howrah, West Bengal, 711101",1],
+[319,"Electronic Complex, Salt Lake","Kolkata North East",null,22.5721,88.4329,"Plot No. XI - 16 Block EP & GP Sector V, Salt Lake City, Kolkata, West Bengal, 700091",1],
+[721,"Manton, Kolkata","Kolkata South",null,22.49614,88.316387,"Manton, 538, Diamond Harbour Road, Kolkata, West Bengal, 700034",1],
+[2184,"Brabourne Road, Kolkata","Kolkata West",null,22.576995,88.351972,"Brabourne Road Branch, Ground Floor, Thapar House, 25, Brabourne Road, Kolkata, West Bengal, 700001",1],
+[34,"Behala","Kolkata South",null,22.48729,88.315681,"Shree Ram AC Complex, Premises No. 316, 18 5A Raja Ram Mohan Roy Road, PO Barisha, Kolkata, West Bengal, 700008",1],
+[1140,"Uttarpara","Greater Kolkata",null,22.657087,88.348271,"Ground & 1st Floor, 47 New G.T. Road, PO: Uttarpara, Hooghly, Uttarpara, Chinsurah, West Bengal, 712258",1],
+[84,"Shyambazar","Kolkata North Central",null,22.600725,88.370839,"126 A, Bidhan Sarani, 5 Point Crossing, Shyambazar, Kolkata, West Bengal, 700004",1],
+[5146,"Chowringhee","Strategic Br - Chowringhee",null,22.550122,88.34915,"Kanak Building, 41, Chowringhee Road, Kolkata, West Bengal, 700071",1],
+[255,"Prince Anwar Shah Road","Kolkata South West",null,22.501,88.3478,"Prince Anwar Shah Road, City High, 85, Kolkata West Bengal 70003, Kolkata, West Bengal, 700033",1],
+[444,"Chandernagore","Hoogly",null,22.86038,88.369195,"Amantran, Pushpanjali Apartment, Burrabazar Main Road, Chandernagore, Hooghly, Chinsurah, West Bengal, 712136",1],
+[545,"Rishra","Hoogly",null,22.722195,88.349032,"Ground Floor, 13, N.K.Banerjee Street, Rishra, Hooghly, Chinsurah, West Bengal, 712248",1],
+[2637,"Sonarpur","South Bengal",null,22.443019,88.42596,"Nandi Bhawan, Sonarpur Station Road, Sahebpara, Sonarpur, Kolkata, West Bengal, 700150",1],
+[33,"Konnagar","Greater Kolkata",null,22.701386,88.358842,"43, G. T. Road, Konnagar, Hooghly, Chinsurah, West Bengal, 712235",1],
+[253,"Rash Behari Avenue","Kolkata South Central",null,22.517384,88.346454,"41B, Rash Behari Avenue, Kolkata, West Bengal, 700026",1],
+[836,"Ganesh Chandra Avenue, Kolkata","Kolkata West",null,22.566,88.3582,"Ganesh Chandra Avenue, Kolkataindia House69, Ganesh Chandra Avenuekolkata, Kolkata, West Bengal, 700013",1],
+[2013,"Ramrajatala","Howrah",null,22.587534,88.302036,"Ground and First Floor, 31 7, Ramcharan Seth Road, Ramrajatala, P.S. Shibpur, Haorah, Haora, Howrah, West Bengal, 711104",1],
+[2261,"Lenin Sarani","Kolkata West",null,22.563303,88.358286,"150, Lenin Sarani, Kolkata, West Bengal, 700013",1],
+[1590,"Shibpur","Howrah",null,22.565192,88.322585,"439 1 Grand Trunk Road, Beside Shibpur Police Line, Tram Depo, Shibpur, Howrah, West Bengal, 711101",1],
+[1355,"Belur Bazar","Greater Kolkata",null,22.626957,88.350629,"295 Gt Road, Belur Bazar, Howrah, West Bengal, 711202",1],
+[161,"CIT Road, Kolkata","Kolkata Central",null,22.549057,88.371157,"Ground Floor 46, Dr Sundari Mohan Avenue, Kolkata, West Bengal, 700014",1],
+[2938,"Pallisree","Kolkata South West",null,22.486011,88.361554,"Ground Floor, 74 4 86, Shri Ram Thakur Road, Pallisree More, Bijoygarh, Jadavpur, Kolkata, West Bengal, 700032",1],
+[5230,"Jodhpur Park","Kolkata South West",null,22.5028,88.3657,"1 383, Gariahat Road South, Jodhpur Park, Kolkata, West Bengal, 700068",1],
+[259,"Baruipur","South Bengal",null,22.36938,88.426652,"Ground & 1st Floor - 116 4 & 116 8, Kulpi Road, Baruipur, Kolkata, West Bengal, 700144",1],
+[546,"Chinsurah","Hoogly",null,22.901326,88.395855,"Hooghly-Chinsurah Municipality, Pipulpati, Hugli, Chinsurah, West Bengal, 712101",1],
+[1143,"Survey Park, Kolkata","Kolkata Metropolitan",null,22.491525,88.394701,"Ground and First Floor, C-194, Survey Park, Opp. Kishore Bharati Stadium, Santoshpur, Kolkata, West Bengal, 700075",1],
+[3107,"Madurdaha","Kolkata Metropolitan",null,22.501568,88.401542,"First Floor Ambalika, Premises No. 346, Hossenpur, Ward No. 108, Borough No: XII, Kolkata, West Bengal, 700107",1],
+[5408,"Hatibagan","Kolkata North Central",null,22.594197,88.370656,"Ground Floor and First Floor, 143 1, Bidhan Sarani, Opposite to Star Theatre, Kolkata, West Bengal, 700006",1],
+[17,"Kankurgachi","Kolkata West Central",null,22.580428,88.389564,"P-35, Cit Road, Scheme Vii, Manicktala Main Road, Kolkata, West Bengal, 700054",1],
+[436,"Barrackpore","Kolkata North",null,22.7627,88.3642,"Barrackpore Shopping Arcade, 4(2), S N Banerjee Road, (Near Champa Cinema Hall), Barrackpore, Kolkata 700 120, North 24 Parganas, Barasat, West Bengal, 743101",1],
+[1574,"Vivekananda Road","Kolkata West Central",null,22.585957,88.358185,"First Floor, 274, Rabindra Sarani, Near Ganesh Talkies Crossing, Ward No. 25, PO: Burra Bazar, PS: Girish Park, Kolkata, West Bengal, 700007",1],
+[3440,"Ultadanga","Kolkata West Central",null,22.5922,88.3923,"Ground Floor, P-192, Premises CIT Road, Scheme VIi M, Opposite Sony Centre, Ultadanga Main Road, Kolkata, West Bengal, 700067",1],
+[1142,"Narendrapur","South Bengal",null,22.437458,88.399227,"Ramakrishna Misson Ashrama, PO: Narendrapur, PS: Sonarpur, South 24 Parganas, Kolkata, West Bengal, 700103",1],
+[443,"Serampore","Hoogly",null,22.7558,88.3472,"Holy Home School, 24, 27A & 28B, T C Goswami Street, Serampore, Hooghly, Chinsurah, West Bengal, 712201",1],
+[26,"Baguiati","Kolkata North West",null,22.6114,88.4289,"Mangalik', H.H-19 1, V I P Road, Baguiati, Kolkata, West Bengal, 700059",1],
+[437,"Panihati","Kolkata North",null,22.6961,88.3752,"Ground & First Floor, Maa Sarada Bhawan, 2, Vivekananda Colony, B.T Road, North 24 Parganas, Kolkata, West Bengal, 700114",1],
+[410,"Airport (Dum Dum)","Kolkata North West",null,22.630133,88.433481,"173 4 5 Vip Road, Barasat 2, Kolkata, West Bengal, 700052",1],
+[870,"Central Avenue, Kolkata","Kolkata West Central",null,22.578,88.3585,"Central Avenue, 31 A & B, Tara Chand Dutt Street, Kolkata, West Bengal, 700073",1],
+[1743,"Maniktala","Kolkata West Central",null,22.585029,88.375026,"212, Vivekananda Road, Maniktala, Kolkata, West Bengal, 700006",1],
+[1926,"Akra Fatak","Kolkata South",null,22.536248,88.255451,"Ground & First Floor, W-197 A, S.A. Farooquie Road, Akra Fatak, Kolkata, West Bengal, 700018",1],
+[21,"Nabapally","Barasat",null,22.723491,88.478507,"Saha Complex, 1st Floor, NH 34, Colony More, Nabapally, Barasat, Kolkata, West Bengal, 700120",1],
+[1707,"Saltlake Sector II","Kolkata North East",null,22.5913,88.4281,"BJ-110, Salt Lake Sector Ii, Opposite 206 Bus Stand, Bidhan Nagar, Kolkata, West Bengal, 700091",1],
+[5662,"Liluah","Howrah",null,22.6209,88.3372,"Ground Floor, NB Railview, House No. 2, Netaji Subhash Road, Beside Swaika Girls School, Liluah-7111204, Howrah, West Bengal, 711204",1],
+[547,"Madhyamgram","Dumdum",null,22.692798,88.464929,"Ground Floor, Holding No. 185, Sodepur Road, (East).Madhyamgram, 24 PGS (N), Kolkata, West Bengal, 700129",1],
+[1695,"Barasat","Dumdum",null,22.711549,88.476773,"35 B Jessore Road, Barasat, North 24 Parganas, Kolkata, West Bengal, 700124",1],
+[236,"Dunlop Bridge","Kolkata North Central",null,22.6444,88.3777,"Shree Towers, 101A 1, B.T. Road, Ground Floor, Dunlop Bridge, Kolkata, West Bengal, 700090",1],
+[1356,"Khardaha","Kolkata North",null,22.7259,88.373721,"Maa Sarada Apartment, 21 19, B.T. Road, Khardaha, P.O & P.S: Khardaha, North 24 Parganas, West Bangal, Kolkata, West Bengal, 700117",1],
+[2880,"Ichapur","Kolkata North",null,22.806317,88.371196,"Ground Floor Brajanath Pal Street, Ichapore Ordance Factory Hospital, Ichapore Nawabgunj, North 24 Paraganas, Barasat, West Bengal, 743144",1],
+[1783,"Beliaghata","Kolkata West Central",null,22.56571,88.38902,"Ground Floor, 1 1 Raja Rajendra Lal Mitra Road, Near Alochaya Cinema Hall, PO: Beliaghata PS: Beliaghata, Kolkata, West Bengal, 700010",1],
+[4872,"Narayanpur Kolkata","Kolkata North West",null,22.644304,88.4637,"Ground Floor Holding No. 123, Monikhola Narayanpur, Near Khadim Vidyakut Abasan, Narayanpur, North 24 Parganas, Kolkata, West Bengal, 700136",1],
+[4551,"C N Roy Road","Kolkata Metropolitan",null,22.5306,88.3901,"Ground Floor, 28 5, C N Roy Road, Tiljala, Near 42A Bus Stand, Kolkata, West Bengal, 700039",1],
+[2740,"Bandel","Hoogly",null,22.91707,88.38483,"Ground & First Floor, G T Road, Opp. ESI Hospital, PO: Bandel, PS: Mogra, Bandel, Hooghly, Chinsurah, West Bengal, 712123",1],
+[5165,"New Market, Kolkata","Kolkata West",null,22.564421,88.353761,"Wachel Molla Mansion Ground Floor And Mezzanine Floor 8 Lenin Sarani, Kolkata, West Bengal, 700013",1],
+[409,"Dankuni","Greater Kolkata",null,22.681,88.2949,"City Centre, South Subhash Pally, T N Mukherjee Road, Dankuni, Hooghly, Chinsurah, West Bengal, 712331",1],
+[411,"Sarat Bose Road, PB Branch","Kolkata Central",null,22.5388,88.354849,"Ground and First Floor: Lansdowne Manor, 2 8B Sarat Bose Road, Kolkata: . PO: Lansdowne, PS: Ballygunj, Kolkata, West Bengal, 700020",1],
+[2634,"Sealdah","Kolkata West Central",null,22.5724,88.3717,"56 2, Tirushivam Building, APC Road, Kolkata, West Bengal, 700009",1],
+[4048,"Titagarh","Kolkata North",null,22.740675,88.373045,"Ground Floor, House No. 8, BT Road, Titagarh, Kolkata, West Bengal, 700119",1],
+[1607,"Jadavpur","Kolkata South West",null,22.499,88.372,"Ground & First Floor, 55A 1, Jadavpur Central Road, Kolkata, West Bengal, 700032",0],
+[157,"Port Blair","Greater Kolkata",null,11.654381,92.745005,"5, Middle Point, Port Blair, Andaman & Nicobar Islands, 744101",1],
+[4358,"Bally","Greater Kolkata",null,22.649695,88.350801,"Ground Floor, 406, G.T. Road, Bally, Howrah, West Bengal, 711201",1],
+[5713,"Mahatma Gandhi Road","Kolkata West Central",null,22.579318,88.358839,"Ground Floor, Vinayak Landmark, 149, MG Road, Burrabazar, Jorasanko, Kolkata, West Bengal, 700007",1],
+[5722,"Thanthania Kalibari","Kolkata West Central",null,22.5798,88.3653,"Ground, First & Second Floor, 224 5, Bidhan Sarani, Oppsite Bank of Baroda, Burrabazar, Jorasankho, Kolkata, West Bengal, 700007",1],
+[2045,"Kasba, Kolkata","Kolkata Metropolitan",null,22.5137,88.3945,"Ground Floor, The Chambers, 1865, Rajdanga Main Road, R B Connector, Kolkata, West Bengal, 700107",1],
+[2785,"Entally","Kolkata Central",null,22.558014,88.365554,"Ground Floor, Fomra Tower 84, AJC Bose Road, PO. Entally, Kolkata, West Bengal, 700014",1],
+[2793,"Chetla","Kolkata South Central",null,22.517301,88.337231,"Ground, First & Second Floor 29 6C, Ward No. 82, Chetla Central Road, Kolkata, West Bengal, 700027",1],
+[3707,"Ballygunj Phari","Kolkata South Central",null,22.5272,88.3653,"Ground Floor Presidency Court, 55 Gariahat Road, Kolkata, West Bengal, 700019",0],
+[4141,"Parnasree Pally","Kolkata South Central",null,22.507395,88.306122,"Ground & First Floor, 16, Parnasree Pally, Road No. II, Near Parnasree Club Volley Ball Ground, PO: Parnasree Pally, PS: Parnasree, Kolkata, West Bengal, 700060",1],
+[4704,"Elliot Road","Kolkata Central",null,22.550736,88.361957,"Ground Floor, Arrjavv Square, Elliot Road, PO: Park Street, PS: Parkstreet, Kolkata, West Bengal, 700016",1],
+[5004,"Sarsuna","Kolkata South",null,22.4799,88.2963,"Ground and 1st Floor 41 10 Sarsuna Main Road, Kolkata: Opposite: Calcutta Telephone Office Sarsuna, Kolkata, West Bengal, 700061",1],
+[5419,"Bhawanipur","Kolkata Central",null,22.5382,88.34553,"Ground Floor, 4A Shambhu Nath Pandit Street, Kedia House, Gol Hanuman Mandir, L.R.Sarani, Bhowanipore, Kolkata, West Bengal, 700020",1],
+[2555,"Chandanpukur","Kolkata North",null,22.767406,88.382598,"Ground Floor 38 1 1 Barasat Road Jaffarpukur Nonachandanpukur, Barrackpore, Kolkata, West Bengal, 700122",1],
+[1884,"Rodkol","Dumdum",null,22.6152,88.4118,"Ground and First Floor, 177, Jessore Road, Shyamnagar, Rodkol, Dumdum, North 24 Parganas, Kolkata, West Bengal, 700055",1],
+[2082,"Park Circus","Kolkata Central",null,22.5396,88.3653,"36, Syed Amir Ali Avenue, Oppsite Quest Mall, Park Circus, Kolkata, West Bengal, 700017",1],
+[3232,"Champahati","South Bengal",null,22.4012,88.4905,"First Floor, Marik Complex, Opposite Champahati Gram Panchayat, Champahati Main Road, Champahati, Baruipur, West Bengal, 743330",1],
+[2920,"Nabagram","Greater Kolkata",null,22.702081,88.33629,"Ground Floor & First Floor Naity Road, Bora Bahera, Under Nabagram Gram Panchayat, Uttarpara, Hooghly, Chinsurah, West Bengal, 712246",1],
+[3598,"Chinar Park","Kolkata North West",null,22.625729,88.443156,"Ground Floor, Holding No: AS 306 BL-F 12-13, Atghara 211 Main Road, Phooltala, Chinar Park, North 24 Pgns, Kolkata, West Bengal, 700136",1],
+[1077,"Domjur","Andul",null,22.634966,88.220543,"J.M.Shopping Mall, Opp. Domjur Bus Stand Domjur, Howrah, West Bengal, 711405",1],
+[5562,"Bankrahaat","Kolkata South",null,22.391885,88.221968,"Ground Floor, Khatian No. 1254, Sanjua Bibirhat More, Near Khsola Electronics, Bakrahat, Bishnupur, South 24 Parganas, Baruipur, West Bengal, 743377",1]
+];
+const B = RAW.map(([sol,name,cluster,_,lat,lng,addr,ok])=>({sol,name,cluster,lat,lng,addr,ok}));
+const KEY='branchVisited.v1';
+let visited; try{visited=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch(e){visited=new Set()}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify([...visited]))}catch(e){}};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q=s=>encodeURIComponent(s);
+const dest=b=>'Axis Bank '+b.name+(/kolkata|howrah/i.test(b.name)||b.name==='Port Blair'?'':', Kolkata area, West Bengal');
+const spot=b=>b.ok?b.lat+','+b.lng:q(dest(b));
+const navUrl=b=>'https://www.google.com/maps/dir/?api=1&destination='+spot(b)+'&travelmode=driving';
+const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+
+const map=L.map('map',{zoomControl:true}).setView([22.58,88.38],11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+
+let me=null, meMarker=null, meCircle=null, routeLine=null;
+const markers=new Map();
+function style(b){const d=visited.has(b.sol);return{radius:8,color:'#fff',weight:2,fillColor:d?'#9aa0a6':'#861f41',fillOpacity:.95}}
+function popup(b){
+  const dist=me?`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`:'';
+  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')} · ${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+(b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
+    dist+
+    `<br><a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate in Google Maps →</a>`+
+    `<br><label><input type="checkbox" data-pv="${b.sol}" ${visited.has(b.sol)?'checked':''}> Visited</label>`;
+}
+B.forEach(b=>{
+  const m=L.circleMarker([b.lat,b.lng],style(b)).addTo(map);
+  m.bindTooltip(b.name,{direction:'top',offset:[0,-6]});
+  m.bindPopup(()=>popup(b));
+  markers.set(b.sol,m);
+});
+map.on('popupopen',e=>{const cb=e.popup.getElement().querySelector('[data-pv]');if(cb)cb.addEventListener('change',()=>toggle(+cb.dataset.pv,cb.checked))});
+
+const clusters=[...new Set(B.map(b=>b.cluster))].sort();
+document.getElementById('cluster').innerHTML+=clusters.map(c=>`<option>${esc(c)}</option>`).join('');
+
+function toggle(sol,on){on?visited.add(sol):visited.delete(sol);save();markers.get(sol).setStyle(style(B.find(b=>b.sol===sol)));render()}
+
+function filtered(){
+  const t=document.getElementById('q').value.trim().toLowerCase();
+  const c=document.getElementById('cluster').value;
+  const hide=document.getElementById('hideDone').checked;
+  return B.filter(b=>(!c||b.cluster===c)&&(!hide||!visited.has(b.sol))&&(!t||(b.name+' '+b.sol+' '+b.cluster+' '+b.addr).toLowerCase().includes(t)));
+}
+function render(){
+  let rows=filtered().map(b=>({b,d:me?hav(me[0],me[1],b.lat,b.lng):null}));
+  if(me)rows.sort((x,y)=>x.d-y.d);
+  const done=B.filter(b=>visited.has(b.sol)).length;
+  document.getElementById('status').textContent=`${rows.length} shown · ${done}/${B.length} visited`;
+  document.getElementById('list').innerHTML=rows.map(({b,d})=>`
+    <li data-sol="${b.sol}" class="${visited.has(b.sol)?'done':''}">
+      <input type="checkbox" data-cb="${b.sol}" ${visited.has(b.sol)?'checked':''} aria-label="Visited ${esc(b.name)}">
+      <div><div class="nm">${esc(b.name)}</div><div class="sub">SOL ${b.sol} · ${esc(b.cluster)}</div><div class="sub">${esc(b.addr)}</div>
+      <a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
+      <div class="km">${d!=null?d.toFixed(1)+' km':''}${d!=null?'<small>straight line</small>':''}</div>
+    </li>`).join('');
+}
+document.getElementById('list').addEventListener('click',e=>{
+  const cb=e.target.closest('[data-cb]'); if(cb){toggle(+cb.dataset.cb,cb.checked);return}
+  if(e.target.closest('a'))return;
+  const li=e.target.closest('li'); if(!li)return;
+  const b=B.find(x=>x.sol===+li.dataset.sol); map.setView([b.lat,b.lng],15); markers.get(b.sol).openPopup();
+});
+['q','cluster','hideDone'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+
+const st=document.getElementById('status');
+function setMe(pos){
+  me=[pos.coords.latitude,pos.coords.longitude];
+  if(!meMarker){
+    meMarker=L.circleMarker(me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindTooltip('You are here');
+    meCircle=L.circle(me,{radius:pos.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.08}).addTo(map);
+    map.setView(me,13);
+  }else{meMarker.setLatLng(me);meCircle.setLatLng(me).setRadius(pos.coords.accuracy)}
+  render();
+}
+document.getElementById('locate').addEventListener('click',()=>{
+  if(!navigator.geolocation){alert('Location is not available in this browser.');return}
+  st.textContent='Finding your location…';
+  navigator.geolocation.watchPosition(setMe,err=>{st.textContent='Location blocked: '+err.message+'. Allow location for this page and try again.'},{enableHighAccuracy:true,maximumAge:30000});
+});
+
+// Greedy nearest-neighbour route through the N closest unvisited branches in the current filter.
+document.getElementById('plan').addEventListener('click',()=>{
+  if(!me){st.textContent='Tap "Use my location" first.';return}
+  const n=+document.getElementById('n').value;
+  let pool=filtered().filter(b=>!visited.has(b.sol)), cur=me, stops=[];
+  while(stops.length<n&&pool.length){
+    pool.sort((x,y)=>hav(cur[0],cur[1],x.lat,x.lng)-hav(cur[0],cur[1],y.lat,y.lng));
+    const nx=pool.shift(); stops.push(nx); cur=[nx.lat,nx.lng];
+  }
+  if(!stops.length){st.textContent='No unvisited branches in this filter.';return}
+  if(routeLine)map.removeLayer(routeLine);
+  routeLine=L.polyline([me,...stops.map(s=>[s.lat,s.lng])],{color:'#1a73e8',weight:4,dashArray:'6 8'}).addTo(map);
+  map.fitBounds(routeLine.getBounds(),{padding:[30,30]});
+  const last=stops[stops.length-1], mid=stops.slice(0,-1);
+  const url='https://www.google.com/maps/dir/?api=1&origin='+me.join(',')+'&destination='+spot(last)+
+    (mid.length?'&waypoints='+mid.map(spot).join('%7C'):'')+'&travelmode=driving';
+  st.innerHTML='Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a>`;
+});
+
+render();
+}
+</script>
+</body>
+</html>
