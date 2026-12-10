@@ -6,11 +6,11 @@
 <title>Branch visit planner</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-:root{--bg:#fff;--ink:#1b1b1f;--muted:#666;--line:#e4e1e3;--brand:#861f41;--me:#1a73e8;--done:#9aa0a6}
+:root{--bg:#fff;--ink:#1b1b1f;--muted:#666;--line:#e4e1e3;--brand:#861f41;--me:#1a73e8;--done:#9aa0a6;--ok:#1e7a3c;--due:#b35c00}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%}
 body{font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template-columns:400px 1fr;grid-template-rows:100%}
-aside{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden}
+aside{display:flex;flex-direction:column;border-right:1px solid var(--line);overflow:hidden;background:var(--bg)}
 header{padding:14px 14px 10px;background:var(--brand);color:#fff}
 header h1{font-size:18px;margin:0 0 4px}
 header p{margin:0;font-size:13px;opacity:.85}
@@ -23,15 +23,19 @@ button{cursor:pointer;background:var(--brand);color:#fff;border-color:var(--bran
 button.sec{background:#fff;color:var(--brand)}
 button.small{min-height:32px;padding:2px 10px;font-size:13px}
 button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
-#list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1}
-#list li{display:grid;grid-template-columns:28px 1fr auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
+.lab{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.lab select{min-height:34px;padding:3px 6px;font-size:14px;flex:none}
+#list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;overscroll-behavior:contain}
+#list li{display:grid;grid-template-columns:40px 1fr auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
 #list li:hover{background:#faf5f7}
-#list li.done .nm{text-decoration:line-through;color:var(--done)}
-#list input[type=checkbox]{width:22px;height:22px;min-height:0;margin:2px 0 0}
+#list li.recent .nm{color:var(--done)}
+.log{width:36px;height:36px;min-height:0;padding:0;border-radius:50%;font-size:18px;line-height:1;background:#fff;color:var(--ok);border:2px solid var(--ok)}
 .nm{font-weight:600}
 .sub{font-size:13px;color:var(--muted)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
-.vis{font-size:13px;color:#1e7a3c;font-weight:600}
+.st-new{font-size:13px;color:var(--muted)}
+.st-due{font-size:13px;color:var(--due);font-weight:600}
+.st-recent{font-size:13px;color:var(--ok);font-weight:600}
 .note{font-size:13px;color:var(--ink);background:#fff8e1;border-radius:6px;padding:3px 7px;margin-top:3px;white-space:pre-wrap;overflow-wrap:anywhere}
 .km{font-weight:700;white-space:nowrap;text-align:right}
 .km small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
@@ -42,13 +46,18 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 .chip.on{border-color:var(--ink);background:#f3eef0;font-weight:700}
 .leaflet-control-scale-line{font:600 13px/1.4 system-ui,sans-serif;border:2px solid #333;border-top:0;background:rgba(255,255,255,.9);padding:1px 6px}
 .zoomlvl{font:600 12px/1 system-ui,sans-serif;background:rgba(255,255,255,.9);border-radius:6px;padding:5px 8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
-.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif;min-width:230px}
+.leaflet-popup-content{font:14px/1.4 system-ui,sans-serif;min-width:240px}
 .leaflet-popup-content b{color:var(--brand)}
 .pv{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:grid;gap:6px}
-.pv label{display:flex;align-items:center;gap:8px;font-weight:600}
-.pv input[type=checkbox]{width:20px;height:20px;min-height:0;margin:0}
-.pv input[type=date]{min-height:34px;padding:3px 6px;font-size:14px}
-.pv textarea{min-height:56px;font-size:14px;resize:vertical;width:100%}
+.pv h4{margin:2px 0 0;font-size:13px}
+.pv textarea{min-height:44px;font-size:14px;resize:vertical;width:100%}
+.pv input{min-height:34px;padding:3px 6px;font-size:14px}
+.pv .add{display:grid;grid-template-columns:auto 1fr;gap:6px}
+.pv .add button{grid-column:1/-1;min-height:36px;font-size:14px}
+.hist{list-style:none;margin:0;padding:0;max-height:120px;overflow-y:auto;font-size:13px}
+.hist li{display:flex;gap:6px;align-items:baseline;padding:3px 0;border-bottom:1px dashed var(--line)}
+.hist li span{flex:1;overflow-wrap:anywhere}
+.hist button{min-height:24px;padding:0 7px;font-size:13px;background:#fff;color:#a00;border-color:#ddd}
 .lbl{font:600 12px/1.2 system-ui,sans-serif;padding:2px 6px;border-radius:4px;box-shadow:0 1px 2px rgba(0,0,0,.25)}
 .lbl::before{display:none}
 .stop span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a73e8;color:#fff;font:700 13px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
@@ -57,21 +66,21 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #msg button{margin-left:6px}
 .grip{display:none}
 @media(max-width:760px){
-  html,body{height:100dvh}
-  body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 50dvh}
-  body.s-min{grid-template-rows:minmax(0,1fr) auto}
-  body.s-max{grid-template-rows:minmax(0,1fr) 85dvh}
-  body.s-min .row2,body.s-min .row3,body.s-min .chips,body.s-min #list{display:none}
-  aside{order:2;border-right:0;border-top:1px solid var(--line);border-radius:14px 14px 0 0;box-shadow:0 -3px 12px rgba(0,0,0,.15);z-index:1000;background:var(--bg)}
+  /* Phone: map fills the screen; the list is a sheet that slides over it (transform only, so it stays smooth). */
+  body{display:block;height:100dvh;overflow:hidden}
+  #map{position:fixed;inset:0;height:auto}
+  aside{position:fixed;left:0;right:0;bottom:0;height:88dvh;z-index:1000;border-right:0;border-radius:14px 14px 0 0;box-shadow:0 -2px 10px rgba(0,0,0,.18);
+    transform:translateY(44dvh);transition:transform .22s cubic-bezier(.2,.8,.2,1);will-change:transform}
+  aside.drag{transition:none}
   header{display:none}
-  .grip{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;padding:6px 14px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;touch-action:none;border-radius:14px 14px 0 0}
+  .grip{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;padding:6px 14px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;touch-action:none;border-radius:14px 14px 0 0;flex:none}
   .grip .bar{width:44px;height:5px;border-radius:3px;background:#c8c3c6}
-  .ctl{padding-top:4px}
+  .ctl{padding-top:4px;flex:none}
 }
 </style>
 </head>
 <body>
-<aside>
+<aside id="sheet">
   <button class="grip" id="grip" aria-label="Resize branch list"><span class="bar"></span><span id="gripTxt"></span></button>
   <header>
     <h1>Axis Bank branch visit planner</h1>
@@ -86,13 +95,16 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       </select>
     </div>
     <div id="msg"></div>
-    <div class="row row2">
+    <div class="row">
       <input type="search" id="q" placeholder="Search">
       <select id="cluster" aria-label="Cluster"><option value="">All clusters</option></select>
     </div>
     <div class="chips" id="chips" aria-label="Cluster colours"></div>
-    <div class="row row3">
-      <label class="sub"><input type="checkbox" id="hideDone" style="width:18px;height:18px;min-height:0;vertical-align:middle"> Hide visited</label>
+    <div class="row">
+      <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
+      <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
+    </div>
+    <div class="row">
       <span id="count" class="sub"></span>
       <button id="export" class="sec small" style="margin-left:auto">⬇ Visits CSV</button>
     </div>
@@ -180,7 +192,6 @@ const RAW = [
 [2634,"Sealdah","Kolkata West Central",null,22.5724,88.3717,"56 2, Tirushivam Building, APC Road, Kolkata, West Bengal, 700009",1],
 [4048,"Titagarh","Kolkata North",null,22.740675,88.373045,"Ground Floor, House No. 8, BT Road, Titagarh, Kolkata, West Bengal, 700119",1],
 [1607,"Jadavpur","Kolkata South West",null,22.499,88.372,"Ground & First Floor, 55A 1, Jadavpur Central Road, Kolkata, West Bengal, 700032",0],
-[157,"Port Blair","Greater Kolkata",null,11.654381,92.745005,"5, Middle Point, Port Blair, Andaman & Nicobar Islands, 744101",1],
 [4358,"Bally","Greater Kolkata",null,22.649695,88.350801,"Ground Floor, 406, G.T. Road, Bally, Howrah, West Bengal, 711201",1],
 [5713,"Mahatma Gandhi Road","Kolkata West Central",null,22.579318,88.358839,"Ground Floor, Vinayak Landmark, 149, MG Road, Burrabazar, Jorasanko, Kolkata, West Bengal, 700007",1],
 [5722,"Thanthania Kalibari","Kolkata West Central",null,22.5798,88.3653,"Ground, First & Second Floor, 224 5, Bidhan Sarani, Oppsite Bank of Baroda, Burrabazar, Jorasankho, Kolkata, West Bengal, 700007",1],
@@ -204,40 +215,60 @@ const RAW = [
 const B = RAW.map(([sol,name,cluster,budget,lat,lng,addr,ok])=>({sol,name,cluster,budget,lat,lng,addr,ok}));
 const bySol=new Map(B.map(b=>[b.sol,b]));
 const $=id=>document.getElementById(id);
+const isPhone=()=>matchMedia('(max-width:760px)').matches;
 
-// ---------- visits: {sol: {v: visited?, d: 'YYYY-MM-DD', n: note}} kept in this browser ----------
-const KEY='branchVisits.v2';
-let visits={};
-try{visits=JSON.parse(localStorage.getItem(KEY)||'{}')||{};
-  const old=JSON.parse(localStorage.getItem('branchVisited.v1')||'null'); // earlier version stored only ticks
-  if(Array.isArray(old)){old.forEach(s=>{visits[s]=visits[s]||{v:true,d:'',n:''}});localStorage.removeItem('branchVisited.v1')}
-}catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(visits))}catch(e){}};
-const isV=sol=>!!(visits[sol]&&visits[sol].v);
-const rec=sol=>visits[sol]||(visits[sol]={v:false,d:'',n:''});
+// ---------- visit log, kept in this browser: {sol: {log:[{d:'YYYY-MM-DD', n:'note'}], note:'branch note'}} ----------
+const KEY='branchVisits.v3', SET='branchPlanner.settings';
+let data={};
+try{
+  data=JSON.parse(localStorage.getItem(KEY)||'null');
+  if(!data){ // carry over earlier versions
+    data={};
+    const v2=JSON.parse(localStorage.getItem('branchVisits.v2')||'null');
+    if(v2)for(const s in v2){const o=v2[s];data[s]={log:o.v?[{d:o.d||'',n:''}]:[],note:o.n||''}}
+    const v1=JSON.parse(localStorage.getItem('branchVisited.v1')||'null');
+    if(Array.isArray(v1))v1.forEach(s=>{if(!data[s])data[s]={log:[{d:'',n:''}],note:''}});
+  }
+}catch(e){data={}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
+let settings={gap:30,show:'all'};
+try{Object.assign(settings,JSON.parse(localStorage.getItem(SET)||'{}'))}catch(e){}
+const saveSet=()=>{try{localStorage.setItem(SET,JSON.stringify(settings))}catch(e){}};
+$('gap').value=String(settings.gap);$('show').value=settings.show;
+
+const R=sol=>data[sol]||(data[sol]={log:[],note:''});
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const fmtD=s=>{if(!s)return'';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})};
+const toDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmtD=s=>s?toDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'date not set';
+const ago=s=>{const n=Math.round((toDate(today())-toDate(s))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
+const lastD=sol=>{const l=(data[sol]||{}).log||[];let m='';l.forEach(v=>{if(v.d&&v.d>m)m=v.d});return m};
+const nVisits=sol=>((data[sol]||{}).log||[]).length;
+// new = never visited; recent = visited within the revisit gap; due = visited before, gap has passed (or date unknown)
+function status(sol){if(!nVisits(sol))return'new';const d=lastD(sol);if(!d)return'due';
+  return (toDate(today())-toDate(d))/864e5<settings.gap?'recent':'due'}
+const isDue=sol=>status(sol)!=='recent';
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=s=>encodeURIComponent(s);
-const dest=b=>'Axis Bank '+b.name+(/kolkata|howrah/i.test(b.name)||b.name==='Port Blair'?'':', Kolkata area, West Bengal');
+const dest=b=>'Axis Bank '+b.name+(/kolkata|howrah/i.test(b.name)?'':', Kolkata area, West Bengal');
 const spot=b=>b.ok?b.lat+','+b.lng:q(dest(b));
 const navUrl=b=>'https://www.google.com/maps/dir/?api=1&destination='+spot(b)+'&travelmode=driving';
-const hav=(a,b,c,d)=>{const R=6371,r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const hav=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const fmtT=s=>s<3600?Math.max(1,Math.round(s/60))+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
 
-// ---------- cluster colours ----------
+// ---------- cluster colours: 19 clearly different colours (grey means visited recently); strategic branches black ----------
 const clusters=[...new Set(B.map(b=>b.cluster))].sort();
-// 19 clearly different colours (no grey: grey means visited). All strategic branches share black.
 const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#00a8c6','#f032e6','#9a6324','#800000','#469990','#000075','#8db600','#808000','#ffbf00','#ff6f91','#6a5acd','#2f4f4f','#b8860b','#00c08b'];
 const colOf=new Map();let ci=0;
 clusters.forEach(c=>colOf.set(c,/^Strategic/i.test(c)?'#111111':PAL[ci++%PAL.length]));
 
 // ---------- map ----------
-const map=L.map('map',{zoomControl:true}).setView([22.58,88.38],11);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
-L.control.scale({metric:true,imperial:false,maxWidth:160,position:'bottomleft'}).addTo(map);
-const zoomBox=L.control({position:'bottomleft'});
+const phone0=isPhone(), cpos=phone0?'topright':'bottomleft';
+const map=L.map('map',{zoomControl:true,attributionControl:false}).setView([22.58,88.38],11);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(map);
+L.control.attribution({position:phone0?'topright':'bottomright'}).addAttribution('&copy; OpenStreetMap contributors').addTo(map);
+L.control.scale({metric:true,imperial:false,maxWidth:140,position:cpos}).addTo(map);
+const zoomBox=L.control({position:cpos});
 zoomBox.onAdd=()=>L.DomUtil.create('div','zoomlvl');
 zoomBox.addTo(map);
 const showZoom=()=>{const z=map.getZoom();const el=document.querySelector('.zoomlvl');if(el)el.textContent='Zoom '+z+(z>=15?' · street':z>=13?' · neighbourhood':z>=11?' · city':' · region')};
@@ -246,58 +277,67 @@ map.on('zoomend',showZoom);showZoom();
 let me=null, meMarker=null, meCircle=null, watchId=null;
 const routeLayer=L.layerGroup().addTo(map);
 const markers=new Map();
-function style(b){const d=isV(b.sol),c=colOf.get(b.cluster);return{radius:8,color:d?c:'#fff',weight:d?3:2,fillColor:d?'#c4c7cb':c,fillOpacity:.95}}
+function style(b){const s=status(b.sol),c=colOf.get(b.cluster);
+  return s==='recent'?{radius:8,color:c,weight:3,fillColor:'#c4c7cb',fillOpacity:.95}:{radius:8,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}}
+const restyle=()=>markers.forEach((m,sol)=>m.setStyle(style(bySol.get(sol))));
 
 // ---------- driving distance/time from OSRM (public routing server, OpenStreetMap roads, no live traffic) ----------
 const OSRM='https://router.project-osrm.org';
 let drive=new Map(), driveAt=null, driveBusy=false, driveFailed=false;
-const MAXS=6*3600; // longer than this (e.g. Port Blair by sea) counts as not drivable
-async function fetchDrive(force){
+const pts=list=>list.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+async function fetchDrive(){
   if(!me||driveBusy)return;
-  if(!force&&driveAt&&hav(driveAt[0],driveAt[1],me[0],me[1])<0.3)return; // refresh after moving 300 m
+  if(driveAt&&hav(driveAt[0],driveAt[1],me[0],me[1])<0.3)return; // refresh after moving 300 m
   driveBusy=true;
   try{
-    const coords=[[me[1],me[0]],...B.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
-    const r=await fetch(OSRM+'/table/v1/driving/'+coords+'?sources=0&annotations=duration,distance');
-    const j=await r.json(); if(j.code!=='Ok')throw new Error(j.message||j.code);
-    drive=new Map(); B.forEach((b,i)=>{const s=j.durations[0][i+1],m=j.distances[0][i+1];if(s!=null&&s<MAXS)drive.set(b.sol,{s,m})});
-    driveAt=me.slice(); driveFailed=false; render();
-  }catch(e){driveFailed=true;render()}
-  driveBusy=false;
+    const j=await (await fetch(OSRM+'/table/v1/driving/'+pts([[me[1],me[0]],...B.map(b=>[b.lng,b.lat])])+'?sources=0&annotations=duration,distance')).json();
+    if(j.code!=='Ok')throw new Error(j.code);
+    drive=new Map(); B.forEach((b,i)=>{const s=j.durations[0][i+1],m=j.distances[0][i+1];if(s!=null)drive.set(b.sol,{s,m})});
+    driveAt=me.slice(); driveFailed=false;
+  }catch(e){driveFailed=true}
+  driveBusy=false; render();
 }
 const distOf=b=>{const d=drive.get(b.sol);if(d)return d.s;return me?hav(me[0],me[1],b.lat,b.lng)/25*3600:0}; // fallback: 25 km/h
 
+// ---------- popup: branch details, branch note, visit history, log a visit ----------
+function statusLine(sol){const s=status(sol),n=nVisits(sol),d=lastD(sol);
+  if(s==='new')return'<span class="st-new">Not visited yet</span>';
+  const t=`${n} visit${n>1?'s':''} · last ${d?fmtD(d)+' ('+ago(d)+')':'date not set'}`;
+  return s==='recent'?`<span class="st-recent">✓ ${t}</span>`:`<span class="st-due">Due again · ${t}</span>`}
 function popup(b){
-  const r=visits[b.sol]||{}, d=drive.get(b.sol);
+  const r=data[b.sol]||{log:[],note:''}, d=drive.get(b.sol);
   const dist=!me?'':d?`<br><b style="color:#1b1b1f">${fmtT(d.s)}</b> · ${(d.m/1000).toFixed(1)} km by road <span style="color:#777">(no traffic)</span>`
     :`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`;
+  const hist=r.log.map((v,i)=>({v,i})).sort((a,b)=>(b.v.d||'').localeCompare(a.v.d||''))
+    .map(({v,i})=>`<li><span><b style="color:#1b1b1f">${esc(fmtD(v.d))}</b>${v.n?' – '+esc(v.n):''}</span><button data-del="${i}" aria-label="Delete visit">×</button></li>`).join('');
   return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf.get(b.cluster)}"></span>${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+
     (b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
     (b.budget!=null?`<br>FY27 disb. budget: ${b.budget.toFixed(2)}`:'')+dist+
     `<br><a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate in Google Maps →</a>`+
-    `<div class="pv" data-sol="${b.sol}"><label><input type="checkbox" data-k="v" ${r.v?'checked':''}> Visited on <input type="date" data-k="d" value="${esc(r.d||'')}"></label>`+
-    `<textarea data-k="n" placeholder="Notes (who you met, follow-ups…)">${esc(r.n||'')}</textarea></div>`;
+    `<div class="pv" data-sol="${b.sol}"><div>${statusLine(b.sol)}</div>`+
+    `<textarea data-k="note" placeholder="Branch notes (BM name, contacts…)">${esc(r.note||'')}</textarea>`+
+    (hist?`<h4>Visit history</h4><ul class="hist">${hist}</ul>`:'')+
+    `<h4>Log a visit</h4><div class="add"><input type="date" data-k="d" value="${today()}" aria-label="Visit date"><input data-k="n" placeholder="What happened? (optional)"><button data-add>＋ Log visit</button></div></div>`;
 }
 B.forEach(b=>{
   const m=L.circleMarker([b.lat,b.lng],style(b)).addTo(map);
-  m.bindPopup(()=>popup(b),{maxWidth:300});
+  m.bindPopup(()=>popup(b),{maxWidth:300,autoPanPaddingTopLeft:L.point(10,phone0?95:10),autoPanPaddingBottomRight:L.point(10,10)});
   markers.set(b.sol,m);
 });
-// Branch names beside pins when zoomed in.
 let labelsOn=null;
 function labels(){const on=map.getZoom()>=14;if(on===labelsOn)return;labelsOn=on;
   markers.forEach((m,sol)=>{m.unbindTooltip();
     m.bindTooltip(bySol.get(sol).name,on?{permanent:true,direction:'right',offset:[8,0],className:'lbl'}:{direction:'top',offset:[0,-6]})})}
 map.on('zoomend',labels);labels();
 
-map.on('popupopen',e=>{
-  const box=e.popup.getElement().querySelector('.pv');if(!box)return;
-  const sol=+box.dataset.sol, cb=box.querySelector('[data-k=v]'), dt=box.querySelector('[data-k=d]'), nt=box.querySelector('[data-k=n]');
-  cb.addEventListener('change',()=>{setVisited(sol,cb.checked);dt.value=rec(sol).d});
-  dt.addEventListener('change',()=>{const r=rec(sol);r.d=dt.value;if(dt.value&&!r.v){r.v=true;cb.checked=true;markers.get(sol).setStyle(style(bySol.get(sol)))}save();render()});
-  let t;nt.addEventListener('input',()=>{rec(sol).n=nt.value;save();clearTimeout(t);t=setTimeout(render,400)});
-});
-function setVisited(sol,on){const r=rec(sol);r.v=on;if(on&&!r.d)r.d=today();if(!on)r.d='';save();markers.get(sol).setStyle(style(bySol.get(sol)));render()}
+function changed(sol,repop){save();markers.get(sol).setStyle(style(bySol.get(sol)));if(repop)markers.get(sol).getPopup().update();render()}
+function logVisit(sol,d,n){R(sol).log.push({d:d||today(),n:n||''});changed(sol,true)}
+const mc=map.getContainer();
+mc.addEventListener('click',e=>{const box=e.target.closest('.pv');if(!box)return;const sol=+box.dataset.sol;
+  if(e.target.closest('[data-add]')){logVisit(sol,box.querySelector('[data-k=d]').value,box.querySelector('[data-k=n]').value.trim());return}
+  const del=e.target.closest('[data-del]');if(del){R(sol).log.splice(+del.dataset.del,1);changed(sol,true)}});
+let nt;mc.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]');if(!t)return;const sol=+t.closest('.pv').dataset.sol;
+  R(sol).note=t.value;save();clearTimeout(nt);nt=setTimeout(render,500)});
 
 // ---------- filters, cluster chips, list ----------
 $('cluster').innerHTML+=clusters.map(c=>`<option>${esc(c)}</option>`).join('');
@@ -305,110 +345,138 @@ function chips(){const cur=$('cluster').value;
   $('chips').innerHTML=clusters.map(c=>`<button class="chip${c===cur?' on':''}" data-c="${esc(c)}"><span class="dot" style="background:${colOf.get(c)}"></span>${esc(c)} (${B.filter(b=>b.cluster===c).length})</button>`).join('')}
 $('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;$('cluster').value=$('cluster').value===c.dataset.c?'':c.dataset.c;applyFilter()});
 function filtered(){
-  const t=$('q').value.trim().toLowerCase(), c=$('cluster').value, hide=$('hideDone').checked;
-  return B.filter(b=>(!c||b.cluster===c)&&(!hide||!isV(b.sol))&&(!t||(b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+((visits[b.sol]||{}).n||'')).toLowerCase().includes(t)));
+  const t=$('q').value.trim().toLowerCase(), c=$('cluster').value, sh=settings.show;
+  return B.filter(b=>{if(c&&b.cluster!==c)return false;const s=status(b.sol);
+    if(sh==='due'&&s==='recent')return false;if(sh==='recent'&&s!=='recent')return false;
+    if(!t)return true;const r=data[b.sol]||{log:[]};
+    return (b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+(r.note||'')+' '+r.log.map(v=>v.n).join(' ')).toLowerCase().includes(t)});
 }
 function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});chips();render()}
 function render(){
   let rows=filtered().map(b=>({b,d:drive.get(b.sol),k:me?hav(me[0],me[1],b.lat,b.lng):null}));
   if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
-  const done=B.filter(b=>isV(b.sol)).length;
-  $('count').textContent=`${rows.length} shown · ${done}/${B.length} visited`+(me&&driveFailed?' · road times unavailable':'');
-  $('gripTxt').textContent=sheet==='min'?`▲ Show list (${rows.length} branches · ${done} visited)`:'▼ Shrink list';
-  $('list').innerHTML=rows.map(({b,d,k})=>{const r=visits[b.sol]||{};
+  const visited=B.filter(b=>nVisits(b.sol)).length, due=B.filter(b=>isDue(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
+  $('count').textContent=`${rows.length} shown · ${due} due · ${visited}/${B.length} branches visited · ${total} visits`+(me&&driveFailed?' · road times unavailable':'');
+  gripText();
+  $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{log:[]},s=status(b.sol);
+    const last=r.log.filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
     const dist=d?`${fmtT(d.s)}<small>${(d.m/1000).toFixed(1)} km by road</small>`:k!=null?`${k.toFixed(1)} km<small>straight line</small>`:'';
-    return `<li data-sol="${b.sol}" class="${r.v?'done':''}">
-      <input type="checkbox" data-cb="${b.sol}" ${r.v?'checked':''} aria-label="Visited ${esc(b.name)}">
+    return `<li data-sol="${b.sol}" class="${s}">
+      <button class="log" data-log="${b.sol}" aria-label="Log a visit today to ${esc(b.name)}" title="Log a visit today">✓</button>
       <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf.get(b.cluster)}"></span>SOL ${b.sol} · ${esc(b.cluster)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
-      ${r.v?`<div class="vis">✓ Visited${r.d?' '+esc(fmtD(r.d)):''}</div>`:''}${r.n?`<div class="note">📝 ${esc(r.n)}</div>`:''}
+      <div>${statusLine(b.sol)}</div>${r.note?`<div class="note">📝 ${esc(r.note)}</div>`:''}${last?`<div class="sub">Last visit note: ${esc(last.n)}</div>`:''}
       <a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
       <div class="km">${dist}</div>
     </li>`}).join('');
 }
 $('list').addEventListener('click',e=>{
-  const cb=e.target.closest('[data-cb]'); if(cb){setVisited(+cb.dataset.cb,cb.checked);return}
+  const lg=e.target.closest('[data-log]');
+  if(lg){const sol=+lg.dataset.log;logVisit(sol);const b=bySol.get(sol);
+    setMsg(`Visit logged for <b>${esc(b.name)}</b> today. <button class="sec small" id="undo">Undo</button>`);
+    $('undo').onclick=()=>{R(sol).log.pop();changed(sol,false);setMsg('')};return}
   if(e.target.closest('a'))return;
   const li=e.target.closest('li'); if(!li)return;
-  const b=bySol.get(+li.dataset.sol); if(isPhone())setSheet('min'); setTimeout(()=>{map.setView([b.lat,b.lng],16); markers.get(b.sol).openPopup()},250);
+  const b=bySol.get(+li.dataset.sol); if(isPhone())setSheet('min'); showAt([b.lat,b.lng],16); markers.get(b.sol).openPopup();
 });
-['q','cluster','hideDone'].forEach(id=>$(id).addEventListener('input',applyFilter));
+$('q').addEventListener('input',applyFilter);$('cluster').addEventListener('input',applyFilter);
+$('show').addEventListener('input',()=>{settings.show=$('show').value;saveSet();applyFilter()});
+$('gap').addEventListener('input',()=>{settings.gap=+$('gap').value;saveSet();restyle();applyFilter()});
 
-// Visits CSV download (one row per branch).
+// Visits CSV: one row per visit, plus one row for each branch never visited.
 $('export').addEventListener('click',()=>{
   const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const lines=[['SOL','Branch','Cluster','Visited','Visit date','Notes'].map(c).join(',')]
-    .concat(B.map(b=>{const r=visits[b.sol]||{};return[b.sol,b.name,b.cluster,r.v?'Yes':'No',r.d||'',r.n||''].map(c).join(',')}));
+  const lines=[['SOL','Branch','Cluster','Visit date','Visit note','Branch notes'].map(c).join(',')];
+  B.forEach(b=>{const r=data[b.sol]||{log:[],note:''};const log=r.log.length?[...r.log].sort((a,x)=>(a.d||'').localeCompare(x.d||'')):[{d:'',n:''}];
+    log.forEach(v=>lines.push([b.sol,b.name,b.cluster,v.d,v.n,r.note].map(c).join(',')))});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));
   a.download='branch-visits-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
 });
 
 // ---------- location ----------
 const st=$('msg');
+function setMsg(h){st.innerHTML=h;if(isPhone())setSheet(sheet)}
 function setMe(pos){
-  me=[pos.coords.latitude,pos.coords.longitude];
-  if(!meMarker){
+  const first=!me; me=[pos.coords.latitude,pos.coords.longitude];
+  if(first){
     meMarker=L.circleMarker(me,{radius:9,color:'#fff',weight:3,fillColor:'#1a73e8',fillOpacity:1}).addTo(map).bindTooltip('You are here');
     meCircle=L.circle(me,{radius:pos.coords.accuracy,color:'#1a73e8',weight:1,fillOpacity:.08}).addTo(map);
-    map.setView(me,13);
+    showAt(me,13);
   }else{meMarker.setLatLng(me);meCircle.setLatLng(me).setRadius(pos.coords.accuracy)}
-  render(); fetchDrive();
+  if(first)render(); fetchDrive();
 }
 $('locate').addEventListener('click',()=>{
-  if(!navigator.geolocation){st.textContent='Location is not available in this browser.';return}
-  if(me){map.setView(me,Math.max(map.getZoom(),14));return}
+  if(!navigator.geolocation){setMsg('Location is not available in this browser.');return}
+  if(me){showAt(me,Math.max(map.getZoom(),14));return}
   if(watchId!=null)return;
-  st.textContent='Finding your location…';
-  watchId=navigator.geolocation.watchPosition(p=>{if(!me)st.textContent='';setMe(p);$('locate').textContent='📍 Center on me'},
-    err=>{if(me)return;navigator.geolocation.clearWatch(watchId);watchId=null;st.textContent='Location blocked: '+err.message+'. Allow location for this page and try again.'},
+  setMsg('Finding your location…');
+  watchId=navigator.geolocation.watchPosition(p=>{if(!me)setMsg('');setMe(p);$('locate').textContent='📍 Center on me'},
+    err=>{if(me)return;navigator.geolocation.clearWatch(watchId);watchId=null;setMsg('Location blocked: '+esc(err.message)+'. Allow location for this page and try again.')},
     {enableHighAccuracy:true,maximumAge:30000});
 });
 
 // ---------- route planning ----------
-// Take the closest unvisited branches (by drive time), order them greedily by real drive time between
-// each pair, then draw the road path and total time. Falls back to straight lines if routing fails.
+// Among branches that are due (never visited, or last visit older than the revisit gap), take the closest by
+// drive time, order them greedily by real drive time between each pair, then draw the road path and total time.
 $('plan').addEventListener('click',async()=>{
-  if(!me){st.textContent='Tap "Use my location" first.';return}
+  if(!me){setMsg('Tap "Use my location" first.');return}
   const n=+$('n').value;
-  const cands=filtered().filter(b=>!isV(b.sol)&&(drive.has(b.sol)||driveFailed||!drive.size)).sort((x,y)=>distOf(x)-distOf(y)).slice(0,Math.min(n+6,15));
-  if(!cands.length){st.textContent='No unvisited branches in this filter.';return}
-  st.textContent='Planning route…';
+  const cands=filtered().filter(b=>isDue(b.sol)).sort((x,y)=>distOf(x)-distOf(y)).slice(0,Math.min(n+6,15));
+  if(!cands.length){setMsg(`No branches are due in this filter. Change "Revisit after" or the filters.`);return}
+  map.closePopup();setMsg('Planning route…');
   let M=null;
-  try{const pts=[[me[1],me[0]],...cands.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
-    const j=await (await fetch(OSRM+'/table/v1/driving/'+pts+'?annotations=duration')).json(); if(j.code==='Ok')M=j.durations}catch(e){}
-  const cost=(i,k)=>M&&M[i][k]!=null?M[i][k]:hav(...(i?[cands[i-1].lat,cands[i-1].lng]:me),...(k?[cands[k-1].lat,cands[k-1].lng]:me));
+  try{const j=await (await fetch(OSRM+'/table/v1/driving/'+pts([[me[1],me[0]],...cands.map(b=>[b.lng,b.lat])])+'?annotations=duration')).json(); if(j.code==='Ok')M=j.durations}catch(e){}
+  const P=i=>i?[cands[i-1].lat,cands[i-1].lng]:me;
+  const cost=(i,k)=>M&&M[i][k]!=null?M[i][k]:hav(...P(i),...P(k))/25*3600;
   let cur=0,left=cands.map((_,i)=>i+1),order=[];
   while(order.length<n&&left.length){left.sort((a,b)=>cost(cur,a)-cost(cur,b));cur=left.shift();order.push(cur)}
   const stops=order.map(i=>cands[i-1]);
   routeLayer.clearLayers();
   let line=[me,...stops.map(s=>[s.lat,s.lng])], summary='';
-  try{const pts=[[me[1],me[0]],...stops.map(b=>[b.lng,b.lat])].map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
-    const j=await (await fetch(OSRM+'/route/v1/driving/'+pts+'?overview=full&geometries=geojson')).json();
+  try{const j=await (await fetch(OSRM+'/route/v1/driving/'+pts([[me[1],me[0]],...stops.map(b=>[b.lng,b.lat])])+'?overview=full&geometries=geojson')).json();
     if(j.code==='Ok'){const r=j.routes[0];line=r.geometry.coordinates.map(([x,y])=>[y,x]);
       summary=` <b>Total ≈ ${fmtT(r.duration)} driving, ${(r.distance/1000).toFixed(1)} km</b> (no traffic).`}}catch(e){}
   L.polyline(line,{color:'#1a73e8',weight:5,opacity:.8,dashArray:summary?null:'6 8'}).addTo(routeLayer);
   stops.forEach((s,i)=>L.marker([s.lat,s.lng],{icon:L.divIcon({className:'stop',html:'<span>'+(i+1)+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1000}).on('click',()=>markers.get(s.sol).openPopup()).addTo(routeLayer));
-  map.fitBounds(L.polyline(line).getBounds(),{padding:[30,30]});
-  if(isPhone())setSheet('min');
   const last=stops[stops.length-1], mid=stops.slice(0,-1);
   const url='https://www.google.com/maps/dir/?api=1&origin='+me.join(',')+'&destination='+spot(last)+
     (mid.length?'&waypoints='+mid.map(spot).join('%7C'):'')+'&travelmode=driving';
-  st.innerHTML='Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+'.'+summary+
-    ` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a><button class="sec small" id="clr">Clear</button>`;
-  $('clr').onclick=()=>{routeLayer.clearLayers();st.innerHTML=''};
+  if(isPhone())sheet='min';
+  setMsg('Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+'.'+summary+
+    ` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a><button class="sec small" id="clr">Clear</button>`);
+  $('clr').onclick=()=>{routeLayer.clearLayers();setMsg('')};
+  map.fitBounds(L.polyline(line).getBounds(),{paddingTopLeft:[30,30],paddingBottomRight:[30,30+coverPx()]});
 });
 
-// ---------- bottom sheet on phones: tap the handle to cycle sizes, or drag it up/down ----------
-let sheet='mid';
-function isPhone(){return matchMedia('(max-width:760px)').matches}
-function setSheet(s){sheet=s;document.body.classList.remove('s-min','s-mid','s-max');document.body.classList.add('s-'+s);render();setTimeout(()=>map.invalidateSize(),60)}
-const grip=$('grip');let y0=null;
-const order3=['min','mid','max'];
-grip.addEventListener('pointerdown',e=>{y0=e.clientY;grip.setPointerCapture(e.pointerId)});
-grip.addEventListener('pointerup',e=>{if(y0==null)return;const dy=e.clientY-y0;y0=null;const i=order3.indexOf(sheet);
-  if(dy<-25)setSheet(order3[Math.min(2,i+1)]);else if(dy>25)setSheet(order3[Math.max(0,i-1)]);else setSheet(sheet==='min'?'mid':sheet==='mid'?'max':'min')});
-window.addEventListener('resize',()=>map.invalidateSize());
+// ---------- bottom sheet on phones ----------
+// The sheet has a fixed height and only moves with transform, so resizing never re-lays-out the map or list.
+// Tap the handle to cycle small / half / full, or drag it: it follows your finger and snaps to the nearest size.
+const sheetEl=$('sheet'), grip=$('grip');
+let sheet='mid', ty=0;
+const H=()=>sheetEl.offsetHeight;
+function minVis(){const top=sheetEl.getBoundingClientRect().top;
+  return Math.ceil(Math.max(document.querySelector('.row1').getBoundingClientRect().bottom,st.getBoundingClientRect().bottom)-top+10)}
+const vis=s=>s==='min'?minVis():s==='mid'?Math.round(innerHeight*.5):H();
+const coverPx=()=>isPhone()?H()-ty:0; // how much of the map the sheet covers
+function place(t){ty=Math.max(0,Math.min(t,H()-minVis()));sheetEl.style.transform=`translateY(${ty}px)`}
+function gripText(){const due=filtered().filter(b=>isDue(b.sol)).length;
+  $('gripTxt').textContent=sheet==='min'?`▲ Show list (${filtered().length} branches · ${due} due)`:sheet==='mid'?'▲ Drag up for more · ▼ down for map':'▼ Shrink list'}
+function setSheet(s){sheet=s;if(!isPhone()){sheetEl.style.transform='';$('list').style.paddingBottom='';return}
+  place(H()-vis(s));$('list').style.paddingBottom=ty+'px';gripText()}
+// centre a point in the part of the map that is not covered by the sheet
+function showAt(ll,z){map.setView(ll,z,{animate:false});if(isPhone())map.panBy([0,coverPx()/2],{animate:false})}
+let y0=null,t0=0,moved=false;
+grip.addEventListener('pointerdown',e=>{if(!isPhone())return;y0=e.clientY;t0=ty;moved=false;grip.setPointerCapture(e.pointerId);sheetEl.classList.add('drag')});
+grip.addEventListener('pointermove',e=>{if(y0==null)return;const dy=e.clientY-y0;if(Math.abs(dy)>6)moved=true;if(moved)place(t0+dy)});
+function endDrag(e){if(y0==null)return;const dy=e.clientY-y0;y0=null;sheetEl.classList.remove('drag');
+  if(!moved){setSheet(sheet==='min'?'mid':sheet==='mid'?'max':'min');return}
+  // snap: nearest size, nudged in the direction of the swipe
+  const opts=['min','mid','max'].map(s=>({s,t:H()-vis(s)}));const target=ty+(dy<0?-60:60);
+  opts.sort((a,b)=>Math.abs(a.t-target)-Math.abs(b.t-target));setSheet(opts[0].s)}
+grip.addEventListener('pointerup',endDrag);grip.addEventListener('pointercancel',endDrag);
+addEventListener('resize',()=>{map.invalidateSize();setSheet(sheet)});
 
 chips();
+render();
 setSheet('mid');
 }
 </script>
