@@ -87,8 +87,10 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 .dhead{position:sticky;top:0;z-index:1;display:flex;gap:8px;align-items:center;padding:10px 0;background:#f6f3f5}
 .dhead h2{margin:0;font-size:18px;flex:none}
 .dhead select{min-height:36px;font-size:14px;padding:3px 6px}
-.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}
 .tile{background:#fff;border:1px solid var(--line);border-left:4px solid var(--c);border-radius:8px;padding:6px 8px;text-align:left;color:var(--ink);font-weight:400;min-height:0;cursor:pointer}
+.skipb{color:#777!important;border-color:#bbb!important}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:4000;background:#323232;color:#fff;padding:8px 14px;border-radius:20px;font-size:14px;pointer-events:none}
 .tile b{display:block;font-size:22px;line-height:1.1;color:var(--c)}
 .tile span{font-size:11px;color:var(--muted);line-height:1.2;display:block}
 .dsec{background:#fff;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;overflow:hidden}
@@ -149,7 +151,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
     <div id="fpanel" class="fpanel" hidden>
       <div class="fgrid">
         <label class="fl"><span>Area <span id="cdot" class="dot" style="margin:0 0 0 2px"></span></span><select id="cluster"></select></label>
-        <label class="fl">Show<select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Not due yet</option></select></label>
+        <label class="fl">Show<select id="show"><option value="all">All to visit</option><option value="due">Due only</option><option value="recent">Not due yet</option><option value="skip">Don't visit</option></select></label>
         <label class="fl">Start route from<select id="from"></select></label>
         <label class="fl">Default next visit<select id="gap"><option value="7">7 days</option><option value="15">15 days</option><option value="30" selected>30 days</option><option value="45">45 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
       </div>
@@ -171,6 +173,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
   <ul id="list"></ul>
 </aside>
 <div id="map"></div>
+<div id="toast" hidden></div>
 <div id="dash" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
   <div class="dwrap">
     <div class="dhead"><h2 id="dTitle">📊 Visits</h2><select id="dArea" aria-label="Area"></select><button id="dClose" class="sec small">✕ Close</button></div>
@@ -325,8 +328,10 @@ const nVisits=sol=>live(sol).length;
 const dueOn=sol=>{const d=lastD(sol);if(!d)return null;const t=toDate(d);t.setDate(t.getDate()+gapOf(sol));return t};
 const daysLeft=sol=>{const t=dueOn(sol);return t?Math.round((t-toDate(today()))/864e5):null};
 // new = never visited; recent = its next visit date is still ahead; due = next visit date reached (or visit date unknown)
-function status(sol){if(!nVisits(sol))return'new';const n=daysLeft(sol);if(n==null)return'due';return n>0?'recent':'due'}
-const isDue=sol=>status(sol)!=='recent';
+// skip = you marked the branch "Don't visit": hidden from the map, list and routes until you undo it
+const isSkip=sol=>!!(data[sol]&&data[sol].skip);
+function status(sol){if(isSkip(sol))return'skip';if(!nVisits(sol))return'new';const n=daysLeft(sol);if(n==null)return'due';return n>0?'recent':'due'}
+const isDue=sol=>{const s=status(sol);return s==='new'||s==='due'};
 const inDays=n=>n===0?'today':n===1?'tomorrow':n===-1?'yesterday':n>0?'in '+n+' days':Math.abs(n)+' days ago';
 const nxSel=(sol,cur,attr)=>{const g=GAPS.includes(cur)?GAPS:[...GAPS,cur].sort((a,b)=>a-b);
   return `<select ${attr} aria-label="Next visit">${g.map(x=>`<option value="${x}"${x===cur?' selected':''}>in ${x} days</option>`).join('')}</select>`};
@@ -364,6 +369,7 @@ let me=null, meMarker=null, meCircle=null, watchId=null;
 const routeLayer=L.layerGroup().addTo(map);
 const markers=new Map();
 function style(b){const s=status(b.sol),c=colOf(b);
+  if(s==='skip')return{radius:6,color:'#888',weight:2,dashArray:'2 3',fillColor:'#fff',fillOpacity:.9};
   return s==='recent'?{radius:8,color:c,weight:3,fillColor:'#c4c7cb',fillOpacity:.95}:{radius:8,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}}
 const restyle=()=>markers.forEach((m,sol)=>m.setStyle(style(bySol.get(sol))));
 
@@ -387,6 +393,7 @@ const distOf=b=>{const d=drive.get(b.sol);if(d)return d.s;return me?hav(me[0],me
 
 // ---------- popup: branch details, branch note, visit history, log a visit ----------
 function statusLine(sol){const s=status(sol),n=nVisits(sol),d=lastD(sol);
+  if(s==='skip')return`<span class="st-new">🚫 Marked "Don't visit"${n?` · ${n} visit${n>1?'s':''}, last ${d?fmtD(d):'date not set'}`:''}</span>`;
   if(s==='new')return'<span class="st-new">Not visited yet</span>';
   const t=`${n} visit${n>1?'s':''} · last ${d?fmtD(d)+' ('+ago(d)+')':'date not set'}`, k=daysLeft(sol);
   const nx=k==null?'':` · next ${k>0?fmtD(ymdStr(dueOn(sol)))+' ('+inDays(k)+')':'was due '+inDays(k)}`;
@@ -406,10 +413,12 @@ function popup(b){
     `<div class="pv" data-sol="${b.sol}"><div>${statusLine(b.sol)}</div>${nextRow(b.sol)}`+
     `<textarea data-k="note" placeholder="Branch notes (BM name, contacts…)">${esc(r.note||'')}</textarea>`+
     (hist?`<h4>Visit history</h4><ul class="hist">${hist}</ul>`:'')+
-    logForm(b.sol)+'</div>';
+    logForm(b.sol)+'<div>'+skipBtn(b.sol)+'</div></div>';
 }
 // "Next visit in N days" for the latest visit, with a calendar reminder for that date
-const nextRow=sol=>lastD(sol)?`<div class="nxr"><span>Next visit</span>${nxSel(sol,gapOf(sol),'data-nx="'+sol+'"')}</div><div>${remindLink(sol)}</div>`:'';
+const skipBtn=sol=>isSkip(sol)?`<button class="sec small" data-skip="0">↩ Visit again (undo Don't visit)</button>`
+  :`<button class="sec small skipb" data-skip="1">🚫 Don't visit this branch</button>`;
+const nextRow=sol=>isSkip(sol)?'':lastD(sol)?`<div class="nxr"><span>Next visit</span>${nxSel(sol,gapOf(sol),'data-nx="'+sol+'"')}</div><div>${remindLink(sol)}</div>`:'';
 const logForm=sol=>`<h4>Log a visit</h4><div class="add"><input type="date" data-k="d" value="${today()}" aria-label="Visit date"><input data-k="n" placeholder="What happened? (optional)">`+
   `<label class="nxr"><span>Visit again</span>${nxSel(sol,gapOf(sol),'data-k="nx"')}</label><button data-add>＋ Log visit</button></div>`;
 B.forEach(b=>{
@@ -430,6 +439,11 @@ function setNext(sol,nx){const v=lastV(sol);if(!v)return;v.nx=+nx;v.u=Date.now()
 document.addEventListener('click',e=>{const box=e.target.closest('.pv');if(!box)return;const sol=+box.dataset.sol;
   if(e.target.closest('[data-add]')){logVisit(sol,box.querySelector('[data-k=d]').value,box.querySelector('[data-k=n]').value.trim(),box.querySelector('[data-k=nx]').value);return}
   const del=e.target.closest('[data-del]');if(del){const v=R(sol).log.find(x=>x.id===del.dataset.del);if(v){v.del=true;v.u=Date.now()}changed(sol,true)}});
+function setSkip(sol,on){const r=R(sol);r.skip=on;r.skt=Date.now();if(!on)delete r.skip;changed(sol,true);applyFilter();
+  if(on)map.closePopup()}
+document.addEventListener('click',e=>{const k=e.target.closest('.pv [data-skip]');if(!k)return;const sol=+k.closest('.pv').dataset.sol;
+  if(k.dataset.skip==='1'&&!confirm(`Mark ${bySol.get(sol).name} as "Don't visit"?\nIt will be hidden from the map, list and routes. You can undo it from 📊 Visits.`))return;
+  setSkip(sol,k.dataset.skip==='1')});
 document.addEventListener('change',e=>{const t=e.target.closest('[data-nx]');if(t)setNext(+t.dataset.nx,t.value)});
 let nt;document.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]');if(!t)return;const sol=+t.closest('.pv').dataset.sol;
   const r=R(sol);r.note=t.value;r.nt=Date.now();save();clearTimeout(nt);nt=setTimeout(render,500)});
@@ -458,7 +472,8 @@ function fbtnText(){const n=(curCluster?1:0)+(settings.show!=='all'?1:0)+(settin
 function filtered(){
   const t=$('q').value.trim().toLowerCase(), c=curCluster, sh=settings.show;
   return B.filter(b=>{if(!inArea(b))return false;const s=status(b.sol);
-    if(sh==='due'&&s==='recent')return false;if(sh==='recent'&&s!=='recent')return false;
+    if(sh==='skip'?s!=='skip':s==='skip')return false;
+    if(sh==='due'&&!isDue(b.sol))return false;if(sh==='recent'&&s!=='recent')return false;
     if(!t)return true;const r=data[b.sol]||{};
     return (b.name+' '+b.sol+' '+b.zone+' '+b.addr+' '+(r.note||'')+' '+live(b.sol).map(v=>v.n).join(' ')).toLowerCase().includes(t)});
 }
@@ -466,9 +481,10 @@ function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach
 function render(){
   let rows=filtered().map(b=>({b,d:drive.get(b.sol),k:me?hav(me[0],me[1],b.lat,b.lng):null}));
   if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
-  const visited=B.filter(b=>nVisits(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
+  const visited=B.filter(b=>nVisits(b.sol)&&!isSkip(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
   const dueShown=rows.filter(r=>isDue(r.b.sol)).length;
-  $('count').textContent=`${rows.length} shown · ${dueShown} due · ${visited} visited`+(me&&driveFailed?' · road times unavailable':'');
+  const nskip=B.filter(b=>isSkip(b.sol)).length;
+  $('count').textContent=`${rows.length} shown · ${dueShown} due · ${visited} visited`+(nskip&&settings.show!=='skip'?` · ${nskip} hidden (Don't visit)`:'')+(me&&driveFailed?' · road times unavailable':'');
   gripText();
   $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{},s=status(b.sol);
     const last=live(b.sol).filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
@@ -499,8 +515,9 @@ const GROUPS=[
   {k:'over',t:'Overdue',c:'#c62828',h:'next visit date has passed'},
   {k:'soon',t:'Due in next 7 days',c:'#e08a00',h:''},
   {k:'new',t:'Not visited yet',c:'#5f6368',h:''},
-  {k:'done',t:'Done – next visit later',c:'#1e7a3c',h:''}];
-function groupOf(sol){const s=status(sol);if(s==='new')return'new';const n=daysLeft(sol);if(n==null||n<=0)return'over';return n<=7?'soon':'done'}
+  {k:'done',t:'Done – next visit later',c:'#1e7a3c',h:''},
+  {k:'skip',t:"Don't visit",c:'#9e9e9e',h:''}];
+function groupOf(sol){const s=status(sol);if(s==='skip')return'skip';if(s==='new')return'new';const n=daysLeft(sol);if(n==null||n<=0)return'over';return n<=7?'soon':'done'}
 let dArea='';
 $('dArea').innerHTML=`<option value="">All areas</option>`+ZONES.map(z=>`<option value="${esc(z.name)}">${esc(z.name)}</option>`).join('');
 function openDash(){dArea=curCluster?curCluster.slice(2):'';$('dArea').value=dArea;map.closePopup();$('dash').hidden=false;renderDash();$('dClose').focus()}
@@ -510,7 +527,7 @@ $('dClose').addEventListener('click',closeDash);
 $('dArea').addEventListener('change',()=>{dArea=$('dArea').value;renderDash()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dash').hidden)closeDash()});
 function dRow(b){const sol=b.sol,n=nVisits(sol),d=lastD(sol),k=daysLeft(sol),g=groupOf(sol),r=data[sol]||{};
-  const when=g==='new'?'':k==null?'date not set':k<0?`${-k} day${k<-1?'s':''} overdue`:k===0?'due today':'due '+inDays(k);
+  const when=g==='skip'?"🚫 don't visit":g==='new'?'':k==null?'date not set':k<0?`${-k} day${k<-1?'s':''} overdue`:k===0?'due today':'due '+inDays(k);
   const col=g==='over'?'#c62828':g==='soon'?'#b35c00':g==='done'?'#1e7a3c':'#5f6368';
   const hist=live(sol).sort((a,c)=>(c.d||'').localeCompare(a.d||''))
     .map(v=>`<li><span><b style="color:#1b1b1f">${esc(fmtD(v.d))}</b>${v.n?' – '+esc(v.n):''}<small style="color:#888"> · next in ${v.nx||settings.gap} d</small></span><button data-del="${esc(v.id)}" aria-label="Delete visit">×</button></li>`).join('');
@@ -520,26 +537,29 @@ function dRow(b){const sol=b.sol,n=nVisits(sol),d=lastD(sol),k=daysLeft(sol),g=g
     <div><div class="when" style="color:${col}">${when||'—'}</div><div class="cnt">${n} visit${n===1?'':'s'}</div></div></summary>
     <div class="pv" data-sol="${sol}">
       <div class="sub">SOL ${sol} · ${esc(b.zone)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div>
-      ${d?`<div class="sub">Next visit due: <b style="color:${col}">${esc(fmtD(ymdStr(dueOn(sol))))}</b></div>`:''}
+      ${isSkip(sol)?'<div>'+skipBtn(sol)+'</div>':''}
+      ${d&&!isSkip(sol)?`<div class="sub">Next visit due: <b style="color:${col}">${esc(fmtD(ymdStr(dueOn(sol))))}</b></div>`:''}
       ${nextRow(sol)}
       <textarea data-k="note" placeholder="Branch notes (BM name, contacts…)">${esc(r.note||'')}</textarea>
       ${hist?`<h4>All visits (${n})</h4><ul class="hist">${hist}</ul>`:''}
       ${logForm(sol)}
-      <div class="acts"><button class="sec small" data-map="${sol}">🗺 Show on map</button><a class="btn" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
+      <div class="acts"><button class="sec small" data-map="${sol}">🗺 Show on map</button>${isSkip(sol)?'':skipBtn(sol)}<a class="btn" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
     </div></details>`}
 function renderDash(){
   const open=new Set([...document.querySelectorAll('#dBody .drow[open]')].map(x=>x.dataset.sol));
   const secOpen=new Map([...document.querySelectorAll('#dBody .dsec')].map(x=>[x.dataset.g,x.open]));
   const y=$('dash').scrollTop;
-  const list=B.filter(b=>!dArea||b.zone===dArea), by={over:[],soon:[],new:[],done:[]};
+  const list=B.filter(b=>!dArea||b.zone===dArea), by={over:[],soon:[],new:[],done:[],skip:[]};
   list.forEach(b=>by[groupOf(b.sol)].push(b));
   const dl=b=>{const k=daysLeft(b.sol);return k==null?-1e9:k};
   by.over.sort((a,b)=>dl(a)-dl(b));by.soon.sort((a,b)=>dl(a)-dl(b));by.done.sort((a,b)=>dl(a)-dl(b));
   by.new.sort((a,b)=>a.zone.localeCompare(b.zone)||a.name.localeCompare(b.name));
   const total=list.reduce((a,b)=>a+nVisits(b.sol),0);
+  by.skip.sort((a,b)=>a.name.localeCompare(b.name));
   $('dTiles').innerHTML=GROUPS.map(g=>`<button class="tile" style="--c:${g.c}" data-jump="${g.k}"><b>${by[g.k].length}</b><span>${g.t}</span></button>`).join('')+
     `<div class="tile" style="--c:#861f41;cursor:default"><b>${total}</b><span>Visits logged</span></div>`;
-  $('dBody').innerHTML=GROUPS.map(g=>{const o=secOpen.has(g.k)?secOpen.get(g.k):g.k!=='new'&&g.k!=='done'||!by.over.length&&!by.soon.length;
+  
+  $('dBody').innerHTML=GROUPS.map(g=>{const o=secOpen.has(g.k)?secOpen.get(g.k):g.k==='over'||g.k==='soon'||g.k==='done'&&!by.over.length&&!by.soon.length;
     return `<details class="dsec" data-g="${g.k}" style="--c:${g.c}"${o?' open':''}><summary>${g.t} <small>(${by[g.k].length})</small></summary>`+
     (by[g.k].length?by[g.k].map(dRow).join(''):'<div class="empty">None</div>')+'</details>'}).join('');
   open.forEach(s=>{const el=document.querySelector(`#dBody .drow[data-sol="${s}"]`);if(el){el.open=true;el.closest('.dsec').open=true}});
@@ -555,9 +575,9 @@ function download(name,type,text){const a=document.createElement('a');a.href=URL
 // Visits CSV: one row per visit, plus one row for each branch never visited.
 $('export').addEventListener('click',()=>{
   const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const lines=[['SOL','Branch','Area','Visit date','Visit note','Next visit after (days)','Visits so far','Next visit due','Branch notes'].map(c).join(',')];
+  const lines=[['SOL','Branch','Area','Visit date','Visit note','Next visit after (days)','Visits so far','Next visit due','Branch notes',"Don't visit"].map(c).join(',')];
   B.forEach(b=>{const r=data[b.sol]||{};const l=live(b.sol).sort((a,x)=>(a.d||'').localeCompare(x.d||''));
-    const due=dueOn(b.sol);(l.length?l:[{d:'',n:''}]).forEach(v=>lines.push([b.sol,b.name,b.zone,v.d,v.n,v.d?(v.nx||settings.gap):'',l.length,due?ymdStr(due):'',r.note||''].map(c).join(',')))});
+    const due=dueOn(b.sol);(l.length?l:[{d:'',n:''}]).forEach(v=>lines.push([b.sol,b.name,b.zone,v.d,v.n,v.d?(v.nx||settings.gap):'',l.length,due?ymdStr(due):'',r.note||'',isSkip(b.sol)?'yes':''].map(c).join(',')))});
   download('branch-visits-'+today()+'.csv','text/csv','\ufeff'+lines.join('\r\n'));
 });
 
@@ -653,6 +673,23 @@ function routeKml(){const r=lastRoute,x=s=>esc(s);
   download('branch-route-'+today()+'.kml','application/vnd.google-earth.kml+xml',
     `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Branch route '+today()+' – '+r.area)}</name>${pm}${ln}</Document></kml>`)}
 
+// ---------- phone Back button ----------
+// Back closes what is open (dashboard, branch popup, Filters, full-height list) instead of leaving the page.
+// A history entry is added on a tap (browsers ignore ones added without a tap); with nothing open, Back asks once more before leaving.
+let armed=false,toastT;
+function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
+function arm(){if(!armed){armed=true;history.pushState({planner:1},'')}}
+addEventListener('pointerdown',arm,true);addEventListener('keydown',arm,true);
+addEventListener('popstate',()=>{armed=false;
+  const closed=(()=>{
+    if(!$('dash').hidden){closeDash();return true}
+    if(map._popup&&map.hasLayer(map._popup)){map.closePopup();return true}
+    if(!$('fpanel').hidden){$('fbtn').click();return true}
+    if(isPhone()&&sheet==='max'){setSheet('mid');return true}
+    return false})();
+  if(closed)arm(); // still on the map: the next Back is caught again
+  else toast('Press back again to leave the map')});
+
 // ---------- backup & sync to a private GitHub repository ----------
 // The page keeps visits.json on the visits-data branch of your private repo (created on first sync). Each sync downloads it, merges with this phone's data
 // (visits matched by id, deletions kept, the newer branch note wins) and uploads the result.
@@ -665,7 +702,9 @@ function merge(a,b){const out={};
   for(const s of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[s]||{log:[]},y=(b||{})[s]||{log:[]};
     const ny=(y.nt||0)>(x.nt||0);const o={note:ny?(y.note||''):(x.note||''),log:[]};const nt=ny?y.nt:x.nt;if(nt)o.nt=nt;
     const by=new Map();[...(x.log||[]),...(y.log||[])].forEach(v=>{const p=by.get(v.id);by.set(v.id,p?{...((v.u||0)>=(p.u||0)?{...p,...v}:{...v,...p}),del:!!(p.del||v.del)}:{...v})});
-    o.log=[...by.values()].map(v=>{if(!v.del)delete v.del;return v});out[s]=o}
+    o.log=[...by.values()].map(v=>{if(!v.del)delete v.del;return v});
+    const sk=(y.skt||0)>(x.skt||0)?y:x;if(sk.skt){o.skt=sk.skt;if(sk.skip)o.skip=true}
+    out[s]=o}
   return out}
 const ghSt=(t,bad)=>{$('syncSt').textContent=t;$('syncSt').style.color=bad?'#a00':''};
 let syncing=false,again=false,syncT=null;
