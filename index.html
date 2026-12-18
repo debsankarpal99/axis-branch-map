@@ -21,10 +21,13 @@ input[type=search]{flex:1}
 select{flex:1}
 button{cursor:pointer;background:var(--brand);color:#fff;border-color:var(--brand);font-weight:600}
 button.sec{background:#fff;color:var(--brand)}
-button.small{min-height:32px;padding:2px 10px;font-size:13px}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
+button.small,a.btn{min-height:32px;padding:4px 10px;font-size:13px}
+a.btn{display:inline-flex;align-items:center;border:1px solid var(--brand);border-radius:8px;color:var(--brand);background:#fff;font-weight:600;text-decoration:none}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a.btn:focus-visible{outline:3px solid #f2b8c6;outline-offset:1px}
 .lab{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .lab select{min-height:34px;padding:3px 6px;font-size:14px;flex:none}
+.lab.wide{width:100%}
+.lab.wide select{flex:1;min-width:0}
 #list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;overscroll-behavior:contain}
 #list li{display:grid;grid-template-columns:40px 1fr auto;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);align-items:start;cursor:pointer}
 #list li:hover{background:#faf5f7}
@@ -59,10 +62,16 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 .lbl::before{display:none}
 .stop span{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#1a73e8;color:#fff;font:700 13px/1 system-ui,sans-serif;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4)}
 #msg:empty{display:none}
-#msg{font-size:13px;color:var(--ink);background:#eef4fe;border-radius:8px;padding:8px 10px}
-#msg button{margin-left:6px}
+#msg{font-size:13px;color:var(--ink);background:#eef4fe;border-radius:8px;padding:8px 10px;max-height:40dvh;overflow-y:auto}
+#msg .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+#msg details{margin-top:4px}
+#msg ol{margin:4px 0 0;padding-left:22px}
 .fpanel{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#faf8f9}
 .fpanel[hidden]{display:none}
+.fpanel h5{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:none}
+.gh{display:grid;gap:6px}
+.gh input{min-height:36px;font-size:14px}
+#syncSt{font-size:12px;color:var(--muted)}
 #count{font-size:12px}
 .grip{display:none}
 @media(max-width:760px){
@@ -75,7 +84,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
   header{display:none}
   .grip{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-height:44px;padding:6px 14px 2px;background:none;border:0;color:var(--muted);font-size:13px;font-weight:600;touch-action:none;border-radius:14px 14px 0 0;flex:none}
   .grip .bar{width:44px;height:5px;border-radius:3px;background:#c8c3c6}
-  .ctl{padding:2px 12px 8px;gap:6px;flex:none}
+  .ctl{padding:2px 12px 8px;gap:6px;flex:none;max-height:calc(88dvh - 60px);overflow-y:auto}
   .ctl button,.ctl input,.ctl select{min-height:40px;font-size:15px;padding:4px 10px}
   .ctl .small{min-height:32px;font-size:13px}
   .grip{min-height:26px;padding:6px 14px 0}
@@ -95,7 +104,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       <button id="locate">📍 Use my location</button>
       <button id="plan" class="sec">Plan route</button>
       <select id="n" aria-label="Stops in route" style="flex:0 0 auto">
-        <option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option>
+        <option>3</option><option>4</option><option selected>5</option><option>6</option><option>8</option><option>10</option><option>15</option><option value="all">All</option>
       </select>
     </div>
     <div id="msg"></div>
@@ -104,14 +113,21 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       <button id="fbtn" class="sec" aria-expanded="false" aria-controls="fpanel" style="flex:none">⚙ Filters</button>
     </div>
     <div id="fpanel" class="fpanel" hidden>
-      <label class="lab" style="width:100%">Cluster <span id="cdot" class="dot" style="margin:0"></span><select id="cluster" style="flex:1;min-width:0"></select></label>
+      <label class="lab wide">Area <span id="cdot" class="dot" style="margin:0"></span><select id="cluster"></select></label>
       <div class="row">
         <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
         <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
-        <button id="export" class="sec small">⬇ Visits CSV</button>
+      </div>
+      <label class="lab wide">Route starts from <select id="from"></select></label>
+      <div class="row"><button id="export" class="sec small">⬇ Visits CSV</button></div>
+      <h5>☁ Backup &amp; sync to your GitHub</h5>
+      <div class="gh">
+        <input id="ghRepo" placeholder="owner/repo (private)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="ghTok" type="password" placeholder="GitHub token (fine-grained, Contents read/write)" autocomplete="off">
+        <div class="row"><button id="ghSave" class="small">Save &amp; sync</button><button id="ghNow" class="sec small">Sync now</button><button id="ghOff" class="sec small">Disconnect</button></div>
       </div>
     </div>
-    <div id="count" class="sub"></div>
+    <div class="row" style="justify-content:space-between"><span id="count" class="sub"></span><span id="syncSt"></span></div>
   </div>
   <ul id="list"></ul>
 </aside>
@@ -216,13 +232,19 @@ const RAW = [
 [1077,"Domjur","Andul",null,22.634966,88.220543,"J.M.Shopping Mall, Opp. Domjur Bus Stand Domjur, Howrah, West Bengal, 711405",1],
 [5562,"Bankrahaat","Kolkata South",null,22.391885,88.221968,"Ground Floor, Khatian No. 1254, Sanjua Bibirhat More, Near Khsola Electronics, Bakrahat, Bishnupur, South 24 Parganas, Baruipur, West Bengal, 743377",1]
 ];
-const B = RAW.map(([sol,name,cluster,budget,lat,lng,addr,ok])=>({sol,name,cluster,budget,lat,lng,addr,ok}));
+// Map areas: branches grouped by location (river, road corridors), 9 areas instead of the bank's 23 clusters.
+const ZONES=[{"name":"Central Kolkata","color":"#e6194b","sols":[1138,153,2184,5,5146,836,2261,5165,5713,5722,4704,2785,2634,161,870,1574,2082]},{"name":"North Kolkata & Dum Dum","color":"#4363d8","sols":[84,5408,1743,17,3440,1783,236,1229,284,1884]},{"name":"Salt Lake, New Town & Airport","color":"#00a8c6","sols":[775,1707,25,319,669,3598,4872,26,410,191]},{"name":"South Kolkata","color":"#3cb44b","sols":[5419,1311,411,3707,253,2793,11,351,5230,3150,255,2938,45]},{"name":"South-East to Baruipur","color":"#f58231","sols":[2045,4551,1143,3107,1607,232,1142,2637,259,3232]},{"name":"Behala & South-West","color":"#911eb4","sols":[721,34,4141,5004,1926,5562]},{"name":"Barrackpore\u2013Barasat belt","color":"#9a6324","sols":[437,1356,4048,436,2880,2555,547,1695,21]},{"name":"Howrah","color":"#f032e6","sols":[2081,1590,2013,5662,4358,1355,1077]},{"name":"Hooghly","color":"#2f4f4f","sols":[1140,33,2920,545,443,444,546,2740,409]}];
+const zoneOf=new Map();ZONES.forEach(z=>z.sols.forEach(s=>zoneOf.set(s,z.name)));
+const B = RAW.map(([sol,name,cluster,budget,lat,lng,addr,ok])=>({sol,name,cluster,zone:zoneOf.get(sol)||'Other',budget,lat,lng,addr,ok}));
 const bySol=new Map(B.map(b=>[b.sol,b]));
 const $=id=>document.getElementById(id);
 const isPhone=()=>matchMedia('(max-width:760px)').matches;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 
-// ---------- visit log, kept in this browser: {sol: {log:[{d:'YYYY-MM-DD', n:'note'}], note:'branch note'}} ----------
-const KEY='branchVisits.v3', SET='branchPlanner.settings';
+// ---------- visit log, kept in this browser (and optionally synced to GitHub) ----------
+// {sol: {note:'branch note', nt: time note was edited, log:[{id, d:'YYYY-MM-DD', n:'note', del?:true}]}}
+// Deleted visits keep a "del" mark so a sync between two devices never brings them back.
+const KEY='branchVisits.v3', SET='branchPlanner.settings', GHK='branchPlanner.github';
 let data={};
 try{
   data=JSON.parse(localStorage.getItem(KEY)||'null');
@@ -234,23 +256,27 @@ try{
     if(Array.isArray(v1))v1.forEach(s=>{if(!data[s])data[s]={log:[{d:'',n:''}],note:''}});
   }
 }catch(e){data={}}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}};
-let settings={gap:30,show:'all'};
+for(const s in data){const r=data[s];r.log=(r.log||[]).map(v=>v.id?v:{...v,id:uid()});if(r.note==null)r.note=''}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}queueSync()};
+let settings={gap:30,show:'all',from:'auto'};
 try{Object.assign(settings,JSON.parse(localStorage.getItem(SET)||'{}'))}catch(e){}
 const saveSet=()=>{try{localStorage.setItem(SET,JSON.stringify(settings))}catch(e){}};
 $('gap').value=String(settings.gap);$('show').value=settings.show;
 
 const R=sol=>data[sol]||(data[sol]={log:[],note:''});
+const live=sol=>((data[sol]||{}).log||[]).filter(v=>!v.del);
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const toDate=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const ymd=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
 const fmtD=s=>s?toDate(s).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}):'date not set';
 const ago=s=>{const n=Math.round((toDate(today())-toDate(s))/864e5);return n<=0?'today':n===1?'yesterday':n+' days ago'};
-const lastD=sol=>{const l=(data[sol]||{}).log||[];let m='';l.forEach(v=>{if(v.d&&v.d>m)m=v.d});return m};
-const nVisits=sol=>((data[sol]||{}).log||[]).length;
+const lastD=sol=>{let m='';live(sol).forEach(v=>{if(v.d&&v.d>m)m=v.d});return m};
+const nVisits=sol=>live(sol).length;
 // new = never visited; recent = visited within the revisit gap; due = visited before, gap has passed (or date unknown)
 function status(sol){if(!nVisits(sol))return'new';const d=lastD(sol);if(!d)return'due';
   return (toDate(today())-toDate(d))/864e5<settings.gap?'recent':'due'}
 const isDue=sol=>status(sol)!=='recent';
+const dueOn=sol=>{const d=lastD(sol);if(!d)return null;const t=toDate(d);t.setDate(t.getDate()+settings.gap);return t};
 
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const q=s=>encodeURIComponent(s);
@@ -259,12 +285,16 @@ const spot=b=>b.ok?b.lat+','+b.lng:q(dest(b));
 const navUrl=b=>'https://www.google.com/maps/dir/?api=1&destination='+spot(b)+'&travelmode=driving';
 const hav=(a,b,c,d)=>{const r=Math.PI/180,x=(c-a)*r,y=(d-b)*r;const h=Math.sin(x/2)**2+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)**2;return 12742*Math.asin(Math.sqrt(h))};
 const fmtT=s=>s<3600?Math.max(1,Math.round(s/60))+' min':Math.floor(s/3600)+' h '+Math.round(s%3600/60)+' min';
+// Google Calendar all-day reminder on the day a branch becomes due again
+function calUrl(sol){const b=bySol.get(sol),t=dueOn(sol);if(!t)return'';const e=new Date(t);e.setDate(e.getDate()+1);
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+q('Revisit Axis Bank '+b.name)+'&dates='+ymd(t)+'/'+ymd(e)+
+    '&details='+q(`Branch visit due (last visit ${fmtD(lastD(sol))}, revisit every ${settings.gap} days).\nSOL ${b.sol} · ${b.zone} · ${b.cluster}\n${b.addr}\nDirections: https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`)+
+    '&location='+q(b.addr)}
 
-// ---------- cluster colours: 19 clearly different colours (grey means visited recently); strategic branches black ----------
+// ---------- colours by map area (grey fill means visited recently) ----------
 const clusters=[...new Set(B.map(b=>b.cluster))].sort();
-const PAL=['#e6194b','#3cb44b','#4363d8','#f58231','#911eb4','#00a8c6','#f032e6','#9a6324','#800000','#469990','#000075','#8db600','#808000','#ffbf00','#ff6f91','#6a5acd','#2f4f4f','#b8860b','#00c08b'];
-const colOf=new Map();let ci=0;
-clusters.forEach(c=>colOf.set(c,/^Strategic/i.test(c)?'#111111':PAL[ci++%PAL.length]));
+const zcol=new Map(ZONES.map(z=>[z.name,z.color]));
+const colOf=b=>zcol.get(b.zone)||'#555';
 
 // ---------- map ----------
 const phone0=isPhone(), cpos=phone0?'topright':'bottomleft';
@@ -281,20 +311,20 @@ map.on('zoomend',showZoom);showZoom();
 let me=null, meMarker=null, meCircle=null, watchId=null;
 const routeLayer=L.layerGroup().addTo(map);
 const markers=new Map();
-function style(b){const s=status(b.sol),c=colOf.get(b.cluster);
+function style(b){const s=status(b.sol),c=colOf(b);
   return s==='recent'?{radius:8,color:c,weight:3,fillColor:'#c4c7cb',fillOpacity:.95}:{radius:8,color:'#fff',weight:2,fillColor:c,fillOpacity:.95}}
 const restyle=()=>markers.forEach((m,sol)=>m.setStyle(style(bySol.get(sol))));
 
 // ---------- driving distance/time from OSRM (public routing server, OpenStreetMap roads, no live traffic) ----------
 const OSRM='https://router.project-osrm.org';
 let drive=new Map(), driveAt=null, driveBusy=false, driveFailed=false;
-const pts=list=>list.map(p=>p[0].toFixed(5)+','+p[1].toFixed(5)).join(';');
+const pts=list=>list.map(p=>(+p[1]).toFixed(5)+','+(+p[0]).toFixed(5)).join(';'); // list of [lat,lng]
 async function fetchDrive(){
   if(!me||driveBusy)return;
   if(driveAt&&hav(driveAt[0],driveAt[1],me[0],me[1])<0.3)return; // refresh after moving 300 m
   driveBusy=true;
   try{
-    const j=await (await fetch(OSRM+'/table/v1/driving/'+pts([[me[1],me[0]],...B.map(b=>[b.lng,b.lat])])+'?sources=0&annotations=duration,distance')).json();
+    const j=await (await fetch(OSRM+'/table/v1/driving/'+pts([me,...B.map(b=>[b.lat,b.lng])])+'?sources=0&annotations=duration,distance')).json();
     if(j.code!=='Ok')throw new Error(j.code);
     drive=new Map(); B.forEach((b,i)=>{const s=j.durations[0][i+1],m=j.distances[0][i+1];if(s!=null)drive.set(b.sol,{s,m})});
     driveAt=me.slice(); driveFailed=false;
@@ -308,17 +338,19 @@ function statusLine(sol){const s=status(sol),n=nVisits(sol),d=lastD(sol);
   if(s==='new')return'<span class="st-new">Not visited yet</span>';
   const t=`${n} visit${n>1?'s':''} · last ${d?fmtD(d)+' ('+ago(d)+')':'date not set'}`;
   return s==='recent'?`<span class="st-recent">✓ ${t}</span>`:`<span class="st-due">Due again · ${t}</span>`}
+const remindLink=sol=>{const u=calUrl(sol);return u?`<a class="nav" href="${u}" target="_blank" rel="noopener">📅 Remind me on ${esc(fmtD(ymdStr(dueOn(sol))))}</a>`:''};
+const ymdStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function popup(b){
   const r=data[b.sol]||{log:[],note:''}, d=drive.get(b.sol);
   const dist=!me?'':d?`<br><b style="color:#1b1b1f">${fmtT(d.s)}</b> · ${(d.m/1000).toFixed(1)} km by road <span style="color:#777">(no traffic)</span>`
     :`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`;
-  const hist=r.log.map((v,i)=>({v,i})).sort((a,b)=>(b.v.d||'').localeCompare(a.v.d||''))
-    .map(({v,i})=>`<li><span><b style="color:#1b1b1f">${esc(fmtD(v.d))}</b>${v.n?' – '+esc(v.n):''}</span><button data-del="${i}" aria-label="Delete visit">×</button></li>`).join('');
-  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf.get(b.cluster)}"></span>${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+
+  const hist=live(b.sol).sort((a,c)=>(c.d||'').localeCompare(a.d||''))
+    .map(v=>`<li><span><b style="color:#1b1b1f">${esc(fmtD(v.d))}</b>${v.n?' – '+esc(v.n):''}</span><button data-del="${esc(v.id)}" aria-label="Delete visit">×</button></li>`).join('');
+  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf(b)}"></span>${esc(b.zone)} · cluster: ${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+
     (b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
     (b.budget!=null?`<br>FY27 disb. budget: ${b.budget.toFixed(2)}`:'')+dist+
     `<br><a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate in Google Maps →</a>`+
-    `<div class="pv" data-sol="${b.sol}"><div>${statusLine(b.sol)}</div>`+
+    `<div class="pv" data-sol="${b.sol}"><div>${statusLine(b.sol)}</div>${lastD(b.sol)?'<div>'+remindLink(b.sol)+'</div>':''}`+
     `<textarea data-k="note" placeholder="Branch notes (BM name, contacts…)">${esc(r.note||'')}</textarea>`+
     (hist?`<h4>Visit history</h4><ul class="hist">${hist}</ul>`:'')+
     `<h4>Log a visit</h4><div class="add"><input type="date" data-k="d" value="${today()}" aria-label="Visit date"><input data-k="n" placeholder="What happened? (optional)"><button data-add>＋ Log visit</button></div></div>`;
@@ -335,45 +367,56 @@ function labels(){const on=map.getZoom()>=14;if(on===labelsOn)return;labelsOn=on
 map.on('zoomend',labels);labels();
 
 function changed(sol,repop){save();markers.get(sol).setStyle(style(bySol.get(sol)));if(repop)markers.get(sol).getPopup().update();render()}
-function logVisit(sol,d,n){R(sol).log.push({d:d||today(),n:n||''});changed(sol,true)}
+function logVisit(sol,d,n){const v={id:uid(),d:d||today(),n:n||''};R(sol).log.push(v);changed(sol,true);return v}
 const mc=map.getContainer();
 mc.addEventListener('click',e=>{const box=e.target.closest('.pv');if(!box)return;const sol=+box.dataset.sol;
   if(e.target.closest('[data-add]')){logVisit(sol,box.querySelector('[data-k=d]').value,box.querySelector('[data-k=n]').value.trim());return}
-  const del=e.target.closest('[data-del]');if(del){R(sol).log.splice(+del.dataset.del,1);changed(sol,true)}});
+  const del=e.target.closest('[data-del]');if(del){const v=R(sol).log.find(x=>x.id===del.dataset.del);if(v)v.del=true;changed(sol,true)}});
 let nt;mc.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]');if(!t)return;const sol=+t.closest('.pv').dataset.sol;
-  R(sol).note=t.value;save();clearTimeout(nt);nt=setTimeout(render,500)});
+  const r=R(sol);r.note=t.value;r.nt=Date.now();save();clearTimeout(nt);nt=setTimeout(render,500)});
 
-// ---------- filters, cluster chips, list ----------
+// ---------- filters, list ----------
 let curCluster='';
 // Cluster dropdown; the dot beside it shows the chosen cluster's pin colour.
-$('cluster').innerHTML=`<option value="">All clusters (${B.length})</option>`+clusters.map(c=>`<option value="${esc(c)}">${esc(c)} (${B.filter(b=>b.cluster===c).length})</option>`).join('');
-function chips(){$('cluster').value=curCluster;const d=$('cdot');d.style.display=curCluster?'':'none';d.style.background=curCluster?colOf.get(curCluster):''}
+// Area dropdown: the 9 map areas first, then the bank's clusters. Value is 'z:<area>' or 'c:<cluster>'.
+$('cluster').innerHTML=`<option value="">All areas (${B.length})</option><optgroup label="Map areas">`+
+  ZONES.map(z=>`<option value="z:${esc(z.name)}">${esc(z.name)} (${z.sols.length})</option>`).join('')+
+  `</optgroup><optgroup label="Bank clusters">`+clusters.map(c=>`<option value="c:${esc(c)}">${esc(c)} (${B.filter(b=>b.cluster===c).length})</option>`).join('')+'</optgroup>';
+const inArea=b=>!curCluster||(curCluster[0]==='z'?b.zone===curCluster.slice(2):b.cluster===curCluster.slice(2));
+const areaName=()=>curCluster?curCluster.slice(2):'All areas';
+function syncFilterUi(){$('cluster').value=curCluster;const d=$('cdot');const z=curCluster[0]==='z';d.style.display=z?'':'none';d.style.background=z?zcol.get(curCluster.slice(2)):'';fromOptions()}
 $('cluster').addEventListener('change',()=>{curCluster=$('cluster').value;applyFilter();
   // zoom the map to the chosen cluster's branches (the part not covered by the bottom sheet)
   const f=filtered();if(curCluster&&f.length)map.fitBounds(L.latLngBounds(f.map(b=>[b.lat,b.lng])),{maxZoom:15,paddingTopLeft:[30,isPhone()?95:40],paddingBottomRight:[30,40+coverPx()]})});
-$('fbtn').addEventListener('click',()=>{const p=$('fpanel');p.hidden=!p.hidden;$('fbtn').setAttribute('aria-expanded',String(!p.hidden));if(isPhone()&&!p.hidden&&sheet==='min')setSheet('mid')});
-function fbtnText(){const n=(curCluster?1:0)+(settings.show!=='all'?1:0);$('fbtn').textContent='⚙ Filters'+(n?' · '+n:'')}
+// Route start: Auto (your location if on, otherwise the end of the area farthest from its centre), or any branch.
+function fromOptions(){const list=B.filter(inArea).slice().sort((a,b)=>a.name.localeCompare(b.name));
+  if(settings.from!=='auto'&&!list.some(b=>String(b.sol)===settings.from))list.unshift(bySol.get(+settings.from)||list[0]);
+  $('from').innerHTML='<option value="auto">Auto: my location if on, else edge of area</option>'+list.filter(Boolean).map(b=>`<option value="${b.sol}">${esc(b.name)}</option>`).join('');
+  $('from').value=settings.from;if($('from').value!==settings.from){settings.from='auto';$('from').value='auto'}}
+$('from').addEventListener('change',()=>{settings.from=$('from').value;saveSet();fbtnText()});
+$('fbtn').addEventListener('click',()=>{const p=$('fpanel');p.hidden=!p.hidden;$('fbtn').setAttribute('aria-expanded',String(!p.hidden));if(isPhone()&&!p.hidden&&sheet!=='max')setSheet('max')});
+function fbtnText(){const n=(curCluster?1:0)+(settings.show!=='all'?1:0)+(settings.from!=='auto'?1:0);$('fbtn').textContent='⚙ Filters'+(n?' · '+n:'')}
 function filtered(){
   const t=$('q').value.trim().toLowerCase(), c=curCluster, sh=settings.show;
-  return B.filter(b=>{if(c&&b.cluster!==c)return false;const s=status(b.sol);
+  return B.filter(b=>{if(!inArea(b))return false;const s=status(b.sol);
     if(sh==='due'&&s==='recent')return false;if(sh==='recent'&&s!=='recent')return false;
-    if(!t)return true;const r=data[b.sol]||{log:[]};
-    return (b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+(r.note||'')+' '+r.log.map(v=>v.n).join(' ')).toLowerCase().includes(t)});
+    if(!t)return true;const r=data[b.sol]||{};
+    return (b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+(r.note||'')+' '+live(b.sol).map(v=>v.n).join(' ')).toLowerCase().includes(t)});
 }
-function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});chips();fbtnText();render()}
+function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});syncFilterUi();fbtnText();render()}
 function render(){
   let rows=filtered().map(b=>({b,d:drive.get(b.sol),k:me?hav(me[0],me[1],b.lat,b.lng):null}));
   if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
-  const visited=B.filter(b=>nVisits(b.sol)).length, due=B.filter(b=>isDue(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
+  const visited=B.filter(b=>nVisits(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
   const dueShown=rows.filter(r=>isDue(r.b.sol)).length;
   $('count').textContent=`${rows.length} shown (${dueShown} due) · ${visited} branches visited · ${total} visits total`+(me&&driveFailed?' · road times unavailable':'');
   gripText();
-  $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{log:[]},s=status(b.sol);
-    const last=r.log.filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
+  $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{},s=status(b.sol);
+    const last=live(b.sol).filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
     const dist=d?`${fmtT(d.s)}<small>${(d.m/1000).toFixed(1)} km by road</small>`:k!=null?`${k.toFixed(1)} km<small>straight line</small>`:'';
     return `<li data-sol="${b.sol}" class="${s}">
       <button class="log" data-log="${b.sol}" aria-label="Log a visit today to ${esc(b.name)}" title="Log a visit today">✓</button>
-      <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf.get(b.cluster)}"></span>SOL ${b.sol} · ${esc(b.cluster)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
+      <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf(b)}"></span>SOL ${b.sol} · ${esc(b.zone)} · ${esc(b.cluster)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
       <div>${statusLine(b.sol)}</div>${r.note?`<div class="note">📝 ${esc(r.note)}</div>`:''}${last?`<div class="sub">Last visit note: ${esc(last.n)}</div>`:''}
       <a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
       <div class="km">${dist}</div>
@@ -381,9 +424,9 @@ function render(){
 }
 $('list').addEventListener('click',e=>{
   const lg=e.target.closest('[data-log]');
-  if(lg){const sol=+lg.dataset.log;logVisit(sol);const b=bySol.get(sol);
-    setMsg(`Visit logged for <b>${esc(b.name)}</b> today. <button class="sec small" id="undo">Undo</button>`);
-    $('undo').onclick=()=>{R(sol).log.pop();changed(sol,false);setMsg('')};return}
+  if(lg){const sol=+lg.dataset.log;const v=logVisit(sol);const b=bySol.get(sol);
+    setMsg(`Visit logged for <b>${esc(b.name)}</b> today. <div class="acts"><a class="btn" href="${calUrl(sol)}" target="_blank" rel="noopener">📅 Remind me on ${esc(fmtD(ymdStr(dueOn(sol))))}</a><button class="sec small" id="undo">Undo</button></div>`);
+    $('undo').onclick=()=>{v.del=true;changed(sol,false);setMsg('')};return}
   if(e.target.closest('a'))return;
   const li=e.target.closest('li'); if(!li)return;
   const b=bySol.get(+li.dataset.sol); if(isPhone())setSheet('min'); showAt([b.lat,b.lng],16); markers.get(b.sol).openPopup();
@@ -392,14 +435,15 @@ $('q').addEventListener('input',applyFilter);
 $('show').addEventListener('input',()=>{settings.show=$('show').value;saveSet();applyFilter()});
 $('gap').addEventListener('input',()=>{settings.gap=+$('gap').value;saveSet();restyle();applyFilter()});
 
+function download(name,type,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 // Visits CSV: one row per visit, plus one row for each branch never visited.
 $('export').addEventListener('click',()=>{
   const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const lines=[['SOL','Branch','Cluster','Visit date','Visit note','Branch notes'].map(c).join(',')];
-  B.forEach(b=>{const r=data[b.sol]||{log:[],note:''};const log=r.log.length?[...r.log].sort((a,x)=>(a.d||'').localeCompare(x.d||'')):[{d:'',n:''}];
-    log.forEach(v=>lines.push([b.sol,b.name,b.cluster,v.d,v.n,r.note].map(c).join(',')))});
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv'}));
-  a.download='branch-visits-'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+  const lines=[['SOL','Branch','Area','Cluster','Visit date','Visit note','Branch notes'].map(c).join(',')];
+  B.forEach(b=>{const r=data[b.sol]||{};const l=live(b.sol).sort((a,x)=>(a.d||'').localeCompare(x.d||''));
+    (l.length?l:[{d:'',n:''}]).forEach(v=>lines.push([b.sol,b.name,b.zone,b.cluster,v.d,v.n,r.note||''].map(c).join(',')))});
+  download('branch-visits-'+today()+'.csv','text/csv','\ufeff'+lines.join('\r\n'));
 });
 
 // ---------- location ----------
@@ -425,37 +469,126 @@ $('locate').addEventListener('click',()=>{
 });
 
 // ---------- route planning ----------
-// Among branches that are due (never visited, or last visit older than the revisit gap), take the closest by
-// drive time, order them greedily by real drive time between each pair, then draw the road path and total time.
+// Stops are the due branches in the current filter (never visited, or last visit older than "Revisit after").
+// Start: your location, a chosen branch, or (Auto without location) the branch at the edge of the area,
+// so the route sweeps across it. Order: nearest next stop by real drive time. Then road path + total time.
+// Google Maps links on phones take at most 3 stops between start and end, so long routes are split into parts.
+let lastRoute=null;
 $('plan').addEventListener('click',async()=>{
-  if(!me){setMsg('Tap "Use my location" first.');return}
-  const n=+$('n').value;
-  const cands=filtered().filter(b=>isDue(b.sol)).sort((x,y)=>distOf(x)-distOf(y)).slice(0,Math.min(n+6,15));
-  if(!cands.length){setMsg(`No branches are due in this filter. Change "Revisit after" or the filters.`);return}
+  const nv=$('n').value, n=nv==='all'?Infinity:+nv;
+  let pool=filtered().filter(b=>isDue(b.sol));
+  let origin=null,startB=null;
+  if(settings.from!=='auto')startB=bySol.get(+settings.from);
+  else if(me)origin=me;
+  else if(pool.length){const cy=pool.reduce((a,b)=>a+b.lat,0)/pool.length,cx=pool.reduce((a,b)=>a+b.lng,0)/pool.length;
+    startB=pool.slice().sort((a,b)=>hav(cy,cx,b.lat,b.lng)-hav(cy,cx,a.lat,a.lng))[0]}
+  if(!pool.length&&!startB){setMsg(`No branches are due in this filter. Change "Revisit after" or the filters.`);return}
+  if(startB)pool=[startB,...pool.filter(b=>b!==startB)];
+  const ref=origin||[startB.lat,startB.lng];
+  const near=b=>origin?distOf(b):hav(ref[0],ref[1],b.lat,b.lng);
+  let cands=startB?[startB,...pool.slice(1).sort((a,b)=>near(a)-near(b))]:pool.sort((a,b)=>near(a)-near(b));
+  if(n!==Infinity)cands=cands.slice(0,Math.min(cands.length,(startB?n:n)+6,40));
+  cands=cands.slice(0,99);
   map.closePopup();setMsg('Planning route…');
+  // nodes: index 0 is the start (your location or the start branch)
+  const nodes=origin?[{ll:origin,b:null},...cands.map(b=>({ll:[b.lat,b.lng],b}))]:cands.map(b=>({ll:[b.lat,b.lng],b}));
   let M=null;
-  try{const j=await (await fetch(OSRM+'/table/v1/driving/'+pts([[me[1],me[0]],...cands.map(b=>[b.lng,b.lat])])+'?annotations=duration')).json(); if(j.code==='Ok')M=j.durations}catch(e){}
-  const P=i=>i?[cands[i-1].lat,cands[i-1].lng]:me;
-  const cost=(i,k)=>M&&M[i][k]!=null?M[i][k]:hav(...P(i),...P(k))/25*3600;
-  let cur=0,left=cands.map((_,i)=>i+1),order=[];
-  while(order.length<n&&left.length){left.sort((a,b)=>cost(cur,a)-cost(cur,b));cur=left.shift();order.push(cur)}
-  const stops=order.map(i=>cands[i-1]);
+  try{const j=await (await fetch(OSRM+'/table/v1/driving/'+pts(nodes.map(x=>x.ll))+'?annotations=duration')).json(); if(j.code==='Ok')M=j.durations}catch(e){}
+  const cost=(i,k)=>M&&M[i][k]!=null?M[i][k]:hav(...nodes[i].ll,...nodes[k].ll)/25*3600;
+  const want=Math.min(n,origin?nodes.length-1:nodes.length);
+  let cur=0,order=origin?[]:[0],left=nodes.map((_,i)=>i).filter(i=>i!==0);
+  while(order.length<want&&left.length){left.sort((a,b)=>cost(cur,a)-cost(cur,b));cur=left.shift();order.push(cur)}
+  const stops=order.map(i=>nodes[i].b);
+  const seq=origin?[{ll:origin,b:null},...stops.map(b=>({ll:[b.lat,b.lng],b}))]:stops.map(b=>({ll:[b.lat,b.lng],b}));
   routeLayer.clearLayers();
-  let line=[me,...stops.map(s=>[s.lat,s.lng])], summary='';
-  try{const j=await (await fetch(OSRM+'/route/v1/driving/'+pts([[me[1],me[0]],...stops.map(b=>[b.lng,b.lat])])+'?overview=full&geometries=geojson')).json();
-    if(j.code==='Ok'){const r=j.routes[0];line=r.geometry.coordinates.map(([x,y])=>[y,x]);
-      summary=` <b>Total ≈ ${fmtT(r.duration)} driving, ${(r.distance/1000).toFixed(1)} km</b> (no traffic).`}}catch(e){}
-  L.polyline(line,{color:'#1a73e8',weight:5,opacity:.8,dashArray:summary?null:'6 8'}).addTo(routeLayer);
+  let line=seq.map(x=>x.ll), total=null;
+  if(seq.length>1)try{const j=await (await fetch(OSRM+'/route/v1/driving/'+pts(seq.map(x=>x.ll))+'?overview=full&geometries=geojson')).json();
+    if(j.code==='Ok'){const r=j.routes[0];line=r.geometry.coordinates.map(([x,y])=>[y,x]);total=r}}catch(e){}
+  L.polyline(line,{color:'#1a73e8',weight:5,opacity:.8,dashArray:total?null:'6 8'}).addTo(routeLayer);
   stops.forEach((s,i)=>L.marker([s.lat,s.lng],{icon:L.divIcon({className:'stop',html:'<span>'+(i+1)+'</span>',iconSize:[26,26],iconAnchor:[13,13]}),zIndexOffset:1000}).on('click',()=>markers.get(s.sol).openPopup()).addTo(routeLayer));
-  const last=stops[stops.length-1], mid=stops.slice(0,-1);
-  const url='https://www.google.com/maps/dir/?api=1&origin='+me.join(',')+'&destination='+spot(last)+
-    (mid.length?'&waypoints='+mid.map(spot).join('%7C'):'')+'&travelmode=driving';
+  // Google Maps links: each part = start + up to 3 stops between + end (the next part starts where this one ends)
+  const gp=x=>x.b?spot(x.b):x.ll.join(',');
+  const parts=[];for(let i=0;i<seq.length-1;i+=4){const p=seq.slice(i,i+5);parts.push({from:i,to:i+p.length-1,
+    url:'https://www.google.com/maps/dir/?api=1&origin='+gp(p[0])+'&destination='+gp(p[p.length-1])+(p.length>2?'&waypoints='+p.slice(1,-1).map(gp).join('%7C'):'')+'&travelmode=driving'})}
+  const num=i=>origin?(i===0?'you':String(i)):String(i+1);
+  lastRoute={stops,origin,parts,line,total,area:areaName()};
   if(isPhone())sheet='min';
-  setMsg('Route: '+stops.map((s,i)=>`${i+1}. ${esc(s.name)}`).join(' → ')+'.'+summary+
-    ` <a class="nav" href="${url}" target="_blank" rel="noopener">Open in Google Maps →</a><button class="sec small" id="clr">Clear</button>`);
-  $('clr').onclick=()=>{routeLayer.clearLayers();setMsg('')};
-  map.fitBounds(L.polyline(line).getBounds(),{paddingTopLeft:[30,30],paddingBottomRight:[30,30+coverPx()]});
+  const sum=total?` ≈ <b>${fmtT(total.duration)}</b> driving, <b>${(total.distance/1000).toFixed(1)} km</b> (no traffic)`:'';
+  setMsg(`<b>Route: ${stops.length} stop${stops.length>1?'s':''}</b>${origin?' from your location':' starting at '+esc(stops[0].name)}${sum}.`+
+    `<details><summary>Show stops</summary><ol>${stops.map(s=>`<li>${esc(s.name)}</li>`).join('')}</ol></details>`+
+    `<div class="acts">${parts.length===1?`<a class="btn" href="${parts[0].url}" target="_blank" rel="noopener">Open in Google Maps →</a>`:
+      parts.map((p,i)=>`<a class="btn" href="${p.url}" target="_blank" rel="noopener">Maps part ${i+1} (${num(p.from)}→${num(p.to)})</a>`).join('')}`+
+    `<button class="sec small" id="share">📤 Share</button><button class="sec small" id="kml">⬇ Route file</button><button class="sec small" id="clr">Clear</button></div>`);
+  $('clr').onclick=()=>{routeLayer.clearLayers();lastRoute=null;setMsg('')};
+  $('share').onclick=shareRoute;$('kml').onclick=routeKml;
+  map.fitBounds(L.polyline(line).getBounds(),{paddingTopLeft:[30,isPhone()?95:30],paddingBottomRight:[30,30+coverPx()]});
 });
+function routeText(){const r=lastRoute;
+  return `Branch visit route – ${r.area} (${r.stops.length} stops${r.total?', ≈ '+fmtT(r.total.duration)+' driving, '+(r.total.distance/1000).toFixed(1)+' km':''})\n\n`+
+    r.stops.map((s,i)=>`${i+1}. ${s.name} (SOL ${s.sol})\n   ${s.addr}`).join('\n')+'\n\nGoogle Maps:\n'+
+    r.parts.map((p,i)=>(r.parts.length>1?`Part ${i+1}: `:'')+p.url).join('\n')}
+async function shareRoute(){const text=routeText();
+  try{if(navigator.share){await navigator.share({title:'Branch visit route',text});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);setMsgTail('Route copied – paste it in WhatsApp, email or notes.')}catch(e){setMsgTail('Could not share or copy on this browser.')}}
+function setMsgTail(t){const p=document.createElement('div');p.className='sub';p.textContent=t;st.appendChild(p)}
+// KML route file: import into Google My Maps (Create map → Import) to see numbered stops and the road path.
+function routeKml(){const r=lastRoute,x=s=>esc(s);
+  const pm=r.stops.map((s,i)=>`<Placemark><name>${i+1}. ${x(s.name)}</name><description>${x('SOL '+s.sol+' · '+s.zone+' · '+s.cluster+' · '+s.addr)}</description><Point><coordinates>${s.lng},${s.lat},0</coordinates></Point></Placemark>`).join('');
+  const ln=`<Placemark><name>Route</name><LineString><coordinates>${r.line.map(([a,b])=>b.toFixed(5)+','+a.toFixed(5)+',0').join(' ')}</coordinates></LineString></Placemark>`;
+  download('branch-route-'+today()+'.kml','application/vnd.google-earth.kml+xml',
+    `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Branch route '+today()+' – '+r.area)}</name>${pm}${ln}</Document></kml>`)}
+
+// ---------- backup & sync to a private GitHub repository ----------
+// The page keeps visits.json in your repo. Each sync downloads it, merges with this phone's data
+// (visits matched by id, deletions kept, the newer branch note wins) and uploads the result.
+// The token stays in this browser only and is sent only to api.github.com.
+let gh=null;try{gh=JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){}
+const FILE='visits.json';
+const b64e=s=>{const u=new TextEncoder().encode(s);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(t)};
+const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+function merge(a,b){const out={};
+  for(const s of new Set([...Object.keys(a||{}),...Object.keys(b||{})])){const x=(a||{})[s]||{log:[]},y=(b||{})[s]||{log:[]};
+    const ny=(y.nt||0)>(x.nt||0);const o={note:ny?(y.note||''):(x.note||''),log:[]};const nt=ny?y.nt:x.nt;if(nt)o.nt=nt;
+    const by=new Map();[...(x.log||[]),...(y.log||[])].forEach(v=>{const p=by.get(v.id);by.set(v.id,p?{...p,...v,del:!!(p.del||v.del)}:{...v})});
+    o.log=[...by.values()].map(v=>{if(!v.del)delete v.del;return v});out[s]=o}
+  return out}
+const ghSt=(t,bad)=>{$('syncSt').textContent=t;$('syncSt').style.color=bad?'#a00':''};
+let syncing=false,again=false,syncT=null;
+function queueSync(){if(!gh)return;clearTimeout(syncT);syncT=setTimeout(sync,3000)}
+async function api(path,opt={}){return fetch('https://api.github.com/repos/'+gh.repo+'/contents/'+path,{...opt,cache:'no-store',
+  headers:{Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}})}
+async function sync(){
+  if(!gh)return;if(syncing){again=true;return}
+  syncing=true;ghSt('☁ Syncing…');
+  try{for(let attempt=0;attempt<3;attempt++){
+    const g=await api(FILE);let remote={},sha;
+    if(g.status===200){const j=await g.json();sha=j.sha;remote=(JSON.parse(b64d(j.content))||{}).branches||{}}
+    else if(g.status!==404)throw new Error(g.status===401?'token rejected – check it or make a new one':g.status===403?'token has no access to this repo':'GitHub error '+g.status);
+    const merged=merge(data,remote);
+    const localChanged=JSON.stringify(merged)!==JSON.stringify(data);
+    data=merged;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
+    if(localChanged){restyle();applyFilter()}
+    if(JSON.stringify(merged)===JSON.stringify(remote)&&sha)break; // nothing new to upload
+    const body={message:'Update branch visits '+new Date().toISOString(),content:b64e(JSON.stringify({version:1,updated:new Date().toISOString(),branches:merged},null,1))};
+    if(sha)body.sha=sha;
+    const p=await api(FILE,{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
+    if(p.status===200||p.status===201)break;
+    if(p.status===409||p.status===422)continue; // someone else saved first: download again and merge
+    throw new Error(p.status===404?'repo not found, or token cannot write to it':'upload failed ('+p.status+')');
+  }
+    ghSt('☁ Synced '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}));
+  }catch(e){ghSt('☁ Sync failed: '+(e.message||'network error'),true)}
+  syncing=false;if(again){again=false;queueSync()}
+}
+function ghUi(){$('ghRepo').value=gh?gh.repo:'';$('ghTok').value='';$('ghTok').placeholder=gh?'Token saved on this phone (enter a new one to replace)':'GitHub token (fine-grained, Contents read/write)';
+  if(!gh)ghSt('☁ Not backed up – data is only on this phone',true)}
+$('ghSave').addEventListener('click',()=>{const repo=$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');
+  const token=$('ghTok').value.trim()||(gh&&gh.token);
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){ghSt('☁ Enter owner/repo and a token',true);return}
+  gh={repo,token};try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}ghUi();sync()});
+$('ghNow').addEventListener('click',()=>{if(gh)sync();else ghSt('☁ Set up the repo and token first',true)});
+$('ghOff').addEventListener('click',()=>{gh=null;try{localStorage.removeItem(GHK)}catch(e){}ghUi()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gh)sync()});
 
 // ---------- bottom sheet on phones ----------
 // The sheet has a fixed height and only moves with transform, so resizing never re-lays-out the map or list.
@@ -485,9 +618,10 @@ function endDrag(e){if(y0==null)return;const dy=e.clientY-y0;y0=null;sheetEl.cla
 grip.addEventListener('pointerup',endDrag);grip.addEventListener('pointercancel',endDrag);
 addEventListener('resize',()=>{map.invalidateSize();setSheet(sheet)});
 
-chips();fbtnText();
+syncFilterUi();fbtnText();ghUi();
 render();
 setSheet('mid');
+if(gh)sync();
 }
 </script>
 </body>
