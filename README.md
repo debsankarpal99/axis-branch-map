@@ -2,7 +2,7 @@
 
 Open https://debsankarpal99.github.io/axis-branch-map/ on your phone.
 
-- **91 branches in 9 map areas** (Central, North & Dum Dum, Salt Lake/New Town, South, South-East to Baruipur, Behala & South-West, Barrackpore–Barasat, Howrah, Hooghly), coloured on the map. Bank clusters are still shown and can be filtered.
+- **91 branches in 9 map areas** (Central, North & Dum Dum, Salt Lake/New Town, South, South-East to Baruipur, Behala & South-West, Barrackpore–Barasat, Howrah, Hooghly), coloured on the map.
 - **Use my location** sorts branches by driving time and road distance (OpenStreetMap roads via the public OSRM router; no live traffic).
 - **Plan route** works with or without your location: pick an area in Filters, choose the number of stops (or All) and where to start (Auto or any branch). The route is ordered by drive time, drawn along roads, and opens in Google Maps (split into parts of up to 5 points, the most Google Maps accepts on phones). **Share** sends the stop list and links; **Route file** downloads a KML for Google My Maps.
 - Log **every visit** (date + note); set **Revisit after** (7–90 days) and branches become **due** again. **📅 Remind me** adds a Google Calendar reminder for the due date.

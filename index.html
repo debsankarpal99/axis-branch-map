@@ -288,11 +288,10 @@ const fmtT=s=>s<3600?Math.max(1,Math.round(s/60))+' min':Math.floor(s/3600)+' h 
 // Google Calendar all-day reminder on the day a branch becomes due again
 function calUrl(sol){const b=bySol.get(sol),t=dueOn(sol);if(!t)return'';const e=new Date(t);e.setDate(e.getDate()+1);
   return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text='+q('Revisit Axis Bank '+b.name)+'&dates='+ymd(t)+'/'+ymd(e)+
-    '&details='+q(`Branch visit due (last visit ${fmtD(lastD(sol))}, revisit every ${settings.gap} days).\nSOL ${b.sol} · ${b.zone} · ${b.cluster}\n${b.addr}\nDirections: https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`)+
+    '&details='+q(`Branch visit due (last visit ${fmtD(lastD(sol))}, revisit every ${settings.gap} days).\nSOL ${b.sol} · ${b.zone}\n${b.addr}\nDirections: https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}`)+
     '&location='+q(b.addr)}
 
 // ---------- colours by map area (grey fill means visited recently) ----------
-const clusters=[...new Set(B.map(b=>b.cluster))].sort();
 const zcol=new Map(ZONES.map(z=>[z.name,z.color]));
 const colOf=b=>zcol.get(b.zone)||'#555';
 
@@ -346,7 +345,7 @@ function popup(b){
     :`<br>${hav(me[0],me[1],b.lat,b.lng).toFixed(1)} km away (straight line)`;
   const hist=live(b.sol).sort((a,c)=>(c.d||'').localeCompare(a.d||''))
     .map(v=>`<li><span><b style="color:#1b1b1f">${esc(fmtD(v.d))}</b>${v.n?' – '+esc(v.n):''}</span><button data-del="${esc(v.id)}" aria-label="Delete visit">×</button></li>`).join('');
-  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf(b)}"></span>${esc(b.zone)} · cluster: ${esc(b.cluster)}<br><span style="color:#555">${esc(b.addr)}</span>`+
+  return `<b>${esc(b.name)}</b><br>SOL ${b.sol} · IFSC UTIB${String(b.sol).padStart(7,'0')}<br><span class="dot" style="background:${colOf(b)}"></span>${esc(b.zone)}<br><span style="color:#555">${esc(b.addr)}</span>`+
     (b.ok?'':'<br><i>Official map pin is wrong; position from address</i>')+
     (b.budget!=null?`<br>FY27 disb. budget: ${b.budget.toFixed(2)}`:'')+dist+
     `<br><a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate in Google Maps →</a>`+
@@ -378,11 +377,10 @@ let nt;mc.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]')
 // ---------- filters, list ----------
 let curCluster='';
 // Cluster dropdown; the dot beside it shows the chosen cluster's pin colour.
-// Area dropdown: the 9 map areas first, then the bank's clusters. Value is 'z:<area>' or 'c:<cluster>'.
-$('cluster').innerHTML=`<option value="">All areas (${B.length})</option><optgroup label="Map areas">`+
-  ZONES.map(z=>`<option value="z:${esc(z.name)}">${esc(z.name)} (${z.sols.length})</option>`).join('')+
-  `</optgroup><optgroup label="Bank clusters">`+clusters.map(c=>`<option value="c:${esc(c)}">${esc(c)} (${B.filter(b=>b.cluster===c).length})</option>`).join('')+'</optgroup>';
-const inArea=b=>!curCluster||(curCluster[0]==='z'?b.zone===curCluster.slice(2):b.cluster===curCluster.slice(2));
+// Area dropdown: the 9 map areas. Value is 'z:<area>'.
+$('cluster').innerHTML=`<option value="">All areas (${B.length})</option>`+
+  ZONES.map(z=>`<option value="z:${esc(z.name)}">${esc(z.name)} (${z.sols.length})</option>`).join('');
+const inArea=b=>!curCluster||b.zone===curCluster.slice(2);
 const areaName=()=>curCluster?curCluster.slice(2):'All areas';
 function syncFilterUi(){$('cluster').value=curCluster;const d=$('cdot');const z=curCluster[0]==='z';d.style.display=z?'':'none';d.style.background=z?zcol.get(curCluster.slice(2)):'';fromOptions()}
 $('cluster').addEventListener('change',()=>{curCluster=$('cluster').value;applyFilter();
@@ -401,7 +399,7 @@ function filtered(){
   return B.filter(b=>{if(!inArea(b))return false;const s=status(b.sol);
     if(sh==='due'&&s==='recent')return false;if(sh==='recent'&&s!=='recent')return false;
     if(!t)return true;const r=data[b.sol]||{};
-    return (b.name+' '+b.sol+' '+b.cluster+' '+b.addr+' '+(r.note||'')+' '+live(b.sol).map(v=>v.n).join(' ')).toLowerCase().includes(t)});
+    return (b.name+' '+b.sol+' '+b.zone+' '+b.addr+' '+(r.note||'')+' '+live(b.sol).map(v=>v.n).join(' ')).toLowerCase().includes(t)});
 }
 function applyFilter(){const f=new Set(filtered().map(b=>b.sol));markers.forEach((m,sol)=>{f.has(sol)?m.addTo(map):m.remove()});syncFilterUi();fbtnText();render()}
 function render(){
@@ -416,7 +414,7 @@ function render(){
     const dist=d?`${fmtT(d.s)}<small>${(d.m/1000).toFixed(1)} km by road</small>`:k!=null?`${k.toFixed(1)} km<small>straight line</small>`:'';
     return `<li data-sol="${b.sol}" class="${s}">
       <button class="log" data-log="${b.sol}" aria-label="Log a visit today to ${esc(b.name)}" title="Log a visit today">✓</button>
-      <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf(b)}"></span>SOL ${b.sol} · ${esc(b.zone)} · ${esc(b.cluster)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
+      <div><div class="nm">${esc(b.name)}</div><div class="sub"><span class="dot" style="background:${colOf(b)}"></span>SOL ${b.sol} · ${esc(b.zone)}${b.budget!=null?' · Budget '+b.budget.toFixed(2):''}</div><div class="sub">${esc(b.addr)}</div>
       <div>${statusLine(b.sol)}</div>${r.note?`<div class="note">📝 ${esc(r.note)}</div>`:''}${last?`<div class="sub">Last visit note: ${esc(last.n)}</div>`:''}
       <a class="nav" href="${navUrl(b)}" target="_blank" rel="noopener">Navigate →</a></div>
       <div class="km">${dist}</div>
@@ -440,9 +438,9 @@ function download(name,type,text){const a=document.createElement('a');a.href=URL
 // Visits CSV: one row per visit, plus one row for each branch never visited.
 $('export').addEventListener('click',()=>{
   const c=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
-  const lines=[['SOL','Branch','Area','Cluster','Visit date','Visit note','Branch notes'].map(c).join(',')];
+  const lines=[['SOL','Branch','Area','Visit date','Visit note','Branch notes'].map(c).join(',')];
   B.forEach(b=>{const r=data[b.sol]||{};const l=live(b.sol).sort((a,x)=>(a.d||'').localeCompare(x.d||''));
-    (l.length?l:[{d:'',n:''}]).forEach(v=>lines.push([b.sol,b.name,b.zone,b.cluster,v.d,v.n,r.note||''].map(c).join(',')))});
+    (l.length?l:[{d:'',n:''}]).forEach(v=>lines.push([b.sol,b.name,b.zone,v.d,v.n,r.note||''].map(c).join(',')))});
   download('branch-visits-'+today()+'.csv','text/csv','\ufeff'+lines.join('\r\n'));
 });
 
@@ -533,7 +531,7 @@ async function shareRoute(){const text=routeText();
 function setMsgTail(t){const p=document.createElement('div');p.className='sub';p.textContent=t;st.appendChild(p)}
 // KML route file: import into Google My Maps (Create map → Import) to see numbered stops and the road path.
 function routeKml(){const r=lastRoute,x=s=>esc(s);
-  const pm=r.stops.map((s,i)=>`<Placemark><name>${i+1}. ${x(s.name)}</name><description>${x('SOL '+s.sol+' · '+s.zone+' · '+s.cluster+' · '+s.addr)}</description><Point><coordinates>${s.lng},${s.lat},0</coordinates></Point></Placemark>`).join('');
+  const pm=r.stops.map((s,i)=>`<Placemark><name>${i+1}. ${x(s.name)}</name><description>${x('SOL '+s.sol+' · '+s.zone+' · '+s.addr)}</description><Point><coordinates>${s.lng},${s.lat},0</coordinates></Point></Placemark>`).join('');
   const ln=`<Placemark><name>Route</name><LineString><coordinates>${r.line.map(([a,b])=>b.toFixed(5)+','+a.toFixed(5)+',0').join(' ')}</coordinates></LineString></Placemark>`;
   download('branch-route-'+today()+'.kml','application/vnd.google-earth.kml+xml',
     `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Branch route '+today()+' – '+r.area)}</name>${pm}${ln}</Document></kml>`)}
