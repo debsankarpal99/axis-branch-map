@@ -122,7 +122,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       <div class="row"><button id="export" class="sec small">⬇ Visits CSV</button></div>
       <h5>☁ Backup &amp; sync to your GitHub</h5>
       <div class="gh">
-        <input id="ghRepo" placeholder="owner/repo (private)" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <input id="ghRepo" placeholder="owner/repo (private), e.g. debsankarpal99/Axis-Bank-Branches" autocomplete="off" autocapitalize="off" spellcheck="false">
         <input id="ghTok" type="password" placeholder="GitHub token (fine-grained, Contents read/write)" autocomplete="off">
         <div class="row"><button id="ghSave" class="small">Save &amp; sync</button><button id="ghNow" class="sec small">Sync now</button><button id="ghOff" class="sec small">Disconnect</button></div>
       </div>
@@ -539,11 +539,11 @@ function routeKml(){const r=lastRoute,x=s=>esc(s);
     `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Branch route '+today()+' – '+r.area)}</name>${pm}${ln}</Document></kml>`)}
 
 // ---------- backup & sync to a private GitHub repository ----------
-// The page keeps visits.json in your repo. Each sync downloads it, merges with this phone's data
+// The page keeps visits.json on the visits-data branch of your private repo (created on first sync). Each sync downloads it, merges with this phone's data
 // (visits matched by id, deletions kept, the newer branch note wins) and uploads the result.
 // The token stays in this browser only and is sent only to api.github.com.
 let gh=null;try{gh=JSON.parse(localStorage.getItem(GHK)||'null')}catch(e){}
-const FILE='visits.json';
+const FILE='visits.json', BR='visits-data'; // data lives on its own branch, apart from the page's code
 const b64e=s=>{const u=new TextEncoder().encode(s);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode(...u.subarray(i,i+0x8000));return btoa(t)};
 const b64d=s=>new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)));
 function merge(a,b){const out={};
@@ -555,13 +555,25 @@ function merge(a,b){const out={};
 const ghSt=(t,bad)=>{$('syncSt').textContent=t;$('syncSt').style.color=bad?'#a00':''};
 let syncing=false,again=false,syncT=null;
 function queueSync(){if(!gh)return;clearTimeout(syncT);syncT=setTimeout(sync,3000)}
-async function api(path,opt={}){return fetch('https://api.github.com/repos/'+gh.repo+'/contents/'+path,{...opt,cache:'no-store',
+async function api(path,opt={}){return fetch('https://api.github.com/repos/'+gh.repo+path,{...opt,cache:'no-store',
   headers:{Authorization:'Bearer '+gh.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28',...(opt.headers||{})}})}
 async function sync(){
   if(!gh)return;if(syncing){again=true;return}
   syncing=true;ghSt('☁ Syncing…');
-  try{for(let attempt=0;attempt<3;attempt++){
-    const g=await api(FILE);let remote={},sha;
+  try{
+    if(!gh.checked){ // once: the repo must be private; make sure the data branch exists
+      const m=await api('');if(m.status===401)throw new Error('token rejected – check it or make a new one');
+      if(m.status===404||m.status===403)throw new Error('repo not found, or the token has no access to it');
+      const info=await m.json();if(!info.private)throw new Error('this repo is public – use a private repo so your notes stay private');
+      const br=await api('/branches/'+BR);
+      if(br.status===404){const hd=await api('/git/ref/heads/'+info.default_branch);let base=null;if(hd.ok)base=(await hd.json()).object.sha;
+        if(!base)throw new Error('repo is empty – add any file (e.g. a README) on GitHub first');
+        const mk=await api('/git/refs',{method:'POST',body:JSON.stringify({ref:'refs/heads/'+BR,sha:base}),headers:{'Content-Type':'application/json'}});
+        if(!mk.ok&&mk.status!==422)throw new Error('could not create the '+BR+' branch ('+mk.status+') – token needs Contents read/write')}
+      gh.checked=true;try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}
+    }
+    for(let attempt=0;attempt<3;attempt++){
+    const g=await api('/contents/'+FILE+'?ref='+BR);let remote={},sha;
     if(g.status===200){const j=await g.json();sha=j.sha;remote=(JSON.parse(b64d(j.content))||{}).branches||{}}
     else if(g.status!==404)throw new Error(g.status===401?'token rejected – check it or make a new one':g.status===403?'token has no access to this repo':'GitHub error '+g.status);
     const merged=merge(data,remote);
@@ -569,9 +581,9 @@ async function sync(){
     data=merged;try{localStorage.setItem(KEY,JSON.stringify(data))}catch(e){}
     if(localChanged){restyle();applyFilter()}
     if(JSON.stringify(merged)===JSON.stringify(remote)&&sha)break; // nothing new to upload
-    const body={message:'Update branch visits '+new Date().toISOString(),content:b64e(JSON.stringify({version:1,updated:new Date().toISOString(),branches:merged},null,1))};
+    const body={branch:BR,message:'Update branch visits '+new Date().toISOString(),content:b64e(JSON.stringify({version:1,updated:new Date().toISOString(),branches:merged},null,1))};
     if(sha)body.sha=sha;
-    const p=await api(FILE,{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
+    const p=await api('/contents/'+FILE,{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
     if(p.status===200||p.status===201)break;
     if(p.status===409||p.status===422)continue; // someone else saved first: download again and merge
     throw new Error(p.status===404?'repo not found, or token cannot write to it':'upload failed ('+p.status+')');
