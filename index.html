@@ -68,7 +68,13 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #msg ol{margin:4px 0 0;padding-left:22px}
 .fpanel{display:grid;gap:8px;padding:8px;border:1px solid var(--line);border-radius:10px;background:#faf8f9}
 .fpanel[hidden]{display:none}
-.fpanel h5{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:none}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}
+.fl{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:2px;min-width:0}
+.fl select{width:100%;min-height:36px;padding:3px 6px;font-size:14px}
+[hidden]{display:none!important}
+#more summary{font-size:13px;color:var(--muted);cursor:pointer;padding:2px 0}
+#more .gh{margin-top:6px}
+#ghForm{display:grid;gap:6px}
 .gh{display:grid;gap:6px}
 .gh input{min-height:36px;font-size:14px}
 #syncSt{font-size:12px;color:var(--muted)}
@@ -113,19 +119,24 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       <button id="fbtn" class="sec" aria-expanded="false" aria-controls="fpanel" style="flex:none">⚙ Filters</button>
     </div>
     <div id="fpanel" class="fpanel" hidden>
-      <label class="lab wide">Area <span id="cdot" class="dot" style="margin:0"></span><select id="cluster"></select></label>
-      <div class="row">
-        <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
-        <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
+      <div class="fgrid">
+        <label class="fl"><span>Area <span id="cdot" class="dot" style="margin:0 0 0 2px"></span></span><select id="cluster"></select></label>
+        <label class="fl">Show<select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
+        <label class="fl">Start route from<select id="from"></select></label>
+        <label class="fl">Revisit after<select id="gap"><option value="7">7 days</option><option value="15">15 days</option><option value="30" selected>30 days</option><option value="60">60 days</option><option value="90">90 days</option></select></label>
       </div>
-      <label class="lab wide">Route starts from <select id="from"></select></label>
-      <div class="row"><button id="export" class="sec small">⬇ Visits CSV</button></div>
-      <h5>☁ Backup &amp; sync to your GitHub</h5>
-      <div class="gh">
-        <input id="ghRepo" placeholder="owner/repo (private), e.g. debsankarpal99/Axis-Bank-Branches" autocomplete="off" autocapitalize="off" spellcheck="false">
-        <input id="ghTok" type="password" placeholder="GitHub token (fine-grained, Contents read/write)" autocomplete="off">
-        <div class="row"><button id="ghSave" class="small">Save &amp; sync</button><button id="ghNow" class="sec small">Sync now</button><button id="ghOff" class="sec small">Disconnect</button></div>
-      </div>
+      <details id="more">
+        <summary>☁ Backup &amp; export</summary>
+        <div class="gh">
+          <div id="ghOn" class="row" hidden><span id="ghName" class="sub" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis"></span><button id="ghNow" class="sec small">Sync now</button><button id="ghEdit" class="sec small">Change</button></div>
+          <div id="ghForm">
+            <input id="ghRepo" placeholder="owner/repo (private), e.g. debsankarpal99/Axis-Bank-Branches" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="ghTok" type="password" placeholder="GitHub token (fine-grained, Contents read/write)" autocomplete="off">
+            <div class="row"><button id="ghSave" class="small">Save &amp; sync</button><button id="ghOff" class="sec small">Disconnect</button></div>
+          </div>
+          <div class="row"><button id="export" class="sec small">⬇ Visits CSV</button></div>
+        </div>
+      </details>
     </div>
     <div class="row" style="justify-content:space-between"><span id="count" class="sub"></span><span id="syncSt"></span></div>
   </div>
@@ -385,11 +396,12 @@ const areaName=()=>curCluster?curCluster.slice(2):'All areas';
 function syncFilterUi(){$('cluster').value=curCluster;const d=$('cdot');const z=curCluster[0]==='z';d.style.display=z?'':'none';d.style.background=z?zcol.get(curCluster.slice(2)):'';fromOptions()}
 $('cluster').addEventListener('change',()=>{curCluster=$('cluster').value;applyFilter();
   // zoom the map to the chosen cluster's branches (the part not covered by the bottom sheet)
-  const f=filtered();if(curCluster&&f.length)map.fitBounds(L.latLngBounds(f.map(b=>[b.lat,b.lng])),{maxZoom:15,paddingTopLeft:[30,isPhone()?95:40],paddingBottomRight:[30,40+coverPx()]})});
+  const f=filtered();if(curCluster&&f.length&&isPhone()&&sheet==='max')setSheet('mid'); // leave room to see the whole area
+  if(curCluster&&f.length)map.fitBounds(L.latLngBounds(f.map(b=>[b.lat,b.lng])),{maxZoom:15,paddingTopLeft:[30,isPhone()?95:40],paddingBottomRight:[30,40+coverPx()]})});
 // Route start: Auto (your location if on, otherwise the end of the area farthest from its centre), or any branch.
 function fromOptions(){const list=B.filter(inArea).slice().sort((a,b)=>a.name.localeCompare(b.name));
   if(settings.from!=='auto'&&!list.some(b=>String(b.sol)===settings.from))list.unshift(bySol.get(+settings.from)||list[0]);
-  $('from').innerHTML='<option value="auto">Auto: my location if on, else edge of area</option>'+list.filter(Boolean).map(b=>`<option value="${b.sol}">${esc(b.name)}</option>`).join('');
+  $('from').innerHTML='<option value="auto">Auto</option>'+list.filter(Boolean).map(b=>`<option value="${b.sol}">${esc(b.name)}</option>`).join('');
   $('from').value=settings.from;if($('from').value!==settings.from){settings.from='auto';$('from').value='auto'}}
 $('from').addEventListener('change',()=>{settings.from=$('from').value;saveSet();fbtnText()});
 $('fbtn').addEventListener('click',()=>{const p=$('fpanel');p.hidden=!p.hidden;$('fbtn').setAttribute('aria-expanded',String(!p.hidden));if(isPhone()&&!p.hidden&&sheet!=='max')setSheet('max')});
@@ -407,7 +419,7 @@ function render(){
   if(me)rows.sort((x,y)=>distOf(x.b)-distOf(y.b));
   const visited=B.filter(b=>nVisits(b.sol)).length, total=B.reduce((a,b)=>a+nVisits(b.sol),0);
   const dueShown=rows.filter(r=>isDue(r.b.sol)).length;
-  $('count').textContent=`${rows.length} shown (${dueShown} due) · ${visited} branches visited · ${total} visits total`+(me&&driveFailed?' · road times unavailable':'');
+  $('count').textContent=`${rows.length} shown · ${dueShown} due · ${visited} visited`+(me&&driveFailed?' · road times unavailable':'');
   gripText();
   $('list').innerHTML=rows.map(({b,d,k})=>{const r=data[b.sol]||{},s=status(b.sol);
     const last=live(b.sol).filter(v=>v.n).sort((a,c)=>(c.d||'').localeCompare(a.d||''))[0];
@@ -590,13 +602,14 @@ async function sync(){
   }catch(e){ghSt('☁ Sync failed: '+(e.message||'network error'),true)}
   syncing=false;if(again){again=false;queueSync()}
 }
-function ghUi(){$('ghRepo').value=gh?gh.repo:'';$('ghTok').value='';$('ghTok').placeholder=gh?'Token saved on this phone (enter a new one to replace)':'GitHub token (fine-grained, Contents read/write)';
+function ghUi(){$('ghOn').hidden=!gh;$('ghForm').hidden=!!gh;$('ghOff').hidden=!gh;if(gh)$('ghName').textContent='Saving to '+gh.repo.split('/').pop();$('ghRepo').value=gh?gh.repo:'';$('ghTok').value='';$('ghTok').placeholder=gh?'Token saved on this phone (enter a new one to replace)':'GitHub token (fine-grained, Contents read/write)';
   if(!gh)ghSt('☁ Not backed up – data is only on this phone',true)}
 $('ghSave').addEventListener('click',()=>{const repo=$('ghRepo').value.trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,'');
   const token=$('ghTok').value.trim()||(gh&&gh.token);
   if(!/^[\w.-]+\/[\w.-]+$/.test(repo)||!token){ghSt('☁ Enter owner/repo and a token',true);return}
   gh={repo,token};try{localStorage.setItem(GHK,JSON.stringify(gh))}catch(e){}ghUi();sync()});
 $('ghNow').addEventListener('click',()=>{if(gh)sync();else ghSt('☁ Set up the repo and token first',true)});
+$('ghEdit').addEventListener('click',()=>{$('ghForm').hidden=!$('ghForm').hidden});
 $('ghOff').addEventListener('click',()=>{gh=null;try{localStorage.removeItem(GHK)}catch(e){}ghUi()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&gh)sync()});
 
