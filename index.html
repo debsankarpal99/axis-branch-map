@@ -41,9 +41,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .km small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
 a.nav{color:var(--brand);font-weight:600;font-size:13px}
 #map{height:100%}
-.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:thin}
-.chip{flex:none;display:flex;align-items:center;min-height:32px;padding:3px 10px;border:1px solid #ccc;border-radius:16px;background:#fff;color:var(--ink);font-size:13px;font-weight:500}
-.chip.on{border-color:var(--ink);background:#f3eef0;font-weight:700}
 .leaflet-control-scale-line{font:600 13px/1.4 system-ui,sans-serif;border:2px solid #333;border-top:0;background:rgba(255,255,255,.9);padding:1px 6px}
 .zoomlvl{font:600 12px/1 system-ui,sans-serif;background:rgba(255,255,255,.9);border-radius:6px;padding:5px 8px;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .leaflet-popup-content{font:14px/1.4 system-ui,sans-serif;min-width:240px}
@@ -107,7 +104,7 @@ a.nav{color:var(--brand);font-weight:600;font-size:13px}
       <button id="fbtn" class="sec" aria-expanded="false" aria-controls="fpanel" style="flex:none">⚙ Filters</button>
     </div>
     <div id="fpanel" class="fpanel" hidden>
-      <div class="chips" id="chips" aria-label="Clusters"></div>
+      <label class="lab" style="width:100%">Cluster <span id="cdot" class="dot" style="margin:0"></span><select id="cluster" style="flex:1;min-width:0"></select></label>
       <div class="row">
         <label class="lab">Show <select id="show"><option value="all">All</option><option value="due">Due only</option><option value="recent">Visited recently</option></select></label>
         <label class="lab">Revisit after <select id="gap"><option>7</option><option>15</option><option selected>30</option><option>60</option><option>90</option></select> days</label>
@@ -348,9 +345,12 @@ let nt;mc.addEventListener('input',e=>{const t=e.target.closest('[data-k=note]')
 
 // ---------- filters, cluster chips, list ----------
 let curCluster='';
-function chips(){const cur=curCluster;
-  $('chips').innerHTML=`<button class="chip${cur?'':' on'}" data-c="">All (${B.length})</button>`+clusters.map(c=>`<button class="chip${c===cur?' on':''}" data-c="${esc(c)}"><span class="dot" style="background:${colOf.get(c)}"></span>${esc(c)} (${B.filter(b=>b.cluster===c).length})</button>`).join('')}
-$('chips').addEventListener('click',e=>{const c=e.target.closest('[data-c]');if(!c)return;curCluster=curCluster===c.dataset.c?'':c.dataset.c;applyFilter()});
+// Cluster dropdown; the dot beside it shows the chosen cluster's pin colour.
+$('cluster').innerHTML=`<option value="">All clusters (${B.length})</option>`+clusters.map(c=>`<option value="${esc(c)}">${esc(c)} (${B.filter(b=>b.cluster===c).length})</option>`).join('');
+function chips(){$('cluster').value=curCluster;const d=$('cdot');d.style.display=curCluster?'':'none';d.style.background=curCluster?colOf.get(curCluster):''}
+$('cluster').addEventListener('change',()=>{curCluster=$('cluster').value;applyFilter();
+  // zoom the map to the chosen cluster's branches (the part not covered by the bottom sheet)
+  const f=filtered();if(curCluster&&f.length)map.fitBounds(L.latLngBounds(f.map(b=>[b.lat,b.lng])),{maxZoom:15,paddingTopLeft:[30,isPhone()?95:40],paddingBottomRight:[30,40+coverPx()]})});
 $('fbtn').addEventListener('click',()=>{const p=$('fpanel');p.hidden=!p.hidden;$('fbtn').setAttribute('aria-expanded',String(!p.hidden));if(isPhone()&&!p.hidden&&sheet==='min')setSheet('mid')});
 function fbtnText(){const n=(curCluster?1:0)+(settings.show!=='all'?1:0);$('fbtn').textContent='⚙ Filters'+(n?' · '+n:'')}
 function filtered(){
